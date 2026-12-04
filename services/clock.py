@@ -1,14 +1,13 @@
 import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from aiosqlite import connect
-from config import DB_PATH
-from services.userbot import manager
+from services.userbot import userbot
+from db import get_settings
 async def clock_loop():
  while True:
-  now=datetime.now(); await asyncio.sleep(max(0,60-now.second-now.microsecond/1000000))
-  async with connect(DB_PATH) as db:
-   cur=await db.execute('SELECT user_id,timezone FROM users WHERE clock_enabled=1'); rows=await cur.fetchall()
-  for uid,tz in rows:
-   try: await manager.update_clock(uid,datetime.now(ZoneInfo(tz)).strftime('%H:%M'))
-   except Exception: continue
+  now=datetime.now()
+  await asyncio.sleep(max(0,60-now.second-now.microsecond/1_000_000))
+  row=await get_settings()
+  if row["clock_enabled"]:
+   try: await userbot.update_clock(datetime.now(ZoneInfo(row["timezone"])).strftime("%H:%M"))
+   except Exception: pass
