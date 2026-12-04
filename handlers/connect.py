@@ -75,10 +75,10 @@ def code_keyboard():
 def code_panel_text(count=0):
     masked = " ".join(["●"] * count) if count else "—"
     return (
-        "📩 <b>Telegram tasdiqlash kodi yuborildi</b>\\n\\n"
-        "⚠️ <b>Kodni xabar qilib yozmang!</b> Telegram bunday kodni avtomatik bekor qiladi.\\n"
-        "Quyidagi raqamli tugmalar orqali kiriting.\\n\\n"
-        f"Kiritilgan raqamlar: {masked} ({count}/8)\\n"
+        "📩 <b>Telegram tasdiqlash kodi yuborildi</b>\n\n"
+        "⚠️ <b>Kodni xabar qilib yozmang!</b> Telegram bunday kodni avtomatik bekor qiladi.\n"
+        "Quyidagi raqamli tugmalar orqali kiriting.\n\n"
+        f"Kiritilgan raqamlar: {masked} ({count}/8)\n"
         "Tugagach <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
@@ -104,7 +104,7 @@ async def verify_code_callback(c: CallbackQuery, state: FSMContext):
     except SessionPasswordNeededError:
         await state.set_state(Connect.password)
         await c.message.edit_text(
-            "🔒 <b>Ikki bosqichli himoya yoqilgan.</b>\\n"
+            "🔒 <b>Ikki bosqichli himoya yoqilgan.</b>\n"
             "Telegram akkauntingizning 2FA parolini keyingi xabarda yuboring. "
             "Parol xabari avtomatik o‘chiriladi."
         )
@@ -188,11 +188,8 @@ async def phone_received(m: Message, state: FSMContext):
         _clients[m.from_user.id] = client
         await state.update_data(phone_code_hash=sent.phone_code_hash)
         await state.set_state(Connect.code)
-        await m.answer(
-            "📩 <b>Tasdiqlash kodi yuborildi.</b>\n\n"
-            "Telegram ilovasidagi kodni bo‘sh joysiz kiriting. Masalan: <code>44455</code>\n"
-            "Kod xabari maxfiylik uchun o‘chiriladi. /resend — yangi kod so‘rash, /cancel — bekor qilish."
-        )
+        await state.update_data(code_buffer="")
+        await m.answer(code_panel_text(), reply_markup=code_keyboard())
     except PhoneNumberInvalidError:
         await client.disconnect()
         await state.set_state(Connect.phone)
@@ -253,7 +250,7 @@ async def code_received(m: Message, state: FSMContext):
     # Never pass text entered here to Telethon.
     await delete_user_message(m)
     await m.answer(
-        "⚠️ <b>Kodni xabar qilib yubormang!</b> Telegram bunday kodni avtomatik bekor qiladi.\\n"
+        "⚠️ <b>Kodni xabar qilib yubormang!</b> Telegram bunday kodni avtomatik bekor qiladi.\n"
         "Yangi kod uchun /resend yuboring, so‘ng kodni faqat botdagi raqamli tugmalar bilan kiriting."
     )
 
