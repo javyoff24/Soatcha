@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
 from aiogram.types import (
     Message, CallbackQuery, ReplyKeyboardMarkup, KeyboardButton,
-    ReplyKeyboardRemove,
+    ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton,
 )
 from telethon import TelegramClient
 from telethon.sessions import StringSession
@@ -52,6 +52,82 @@ async def cleanup_client(uid):
             await client.disconnect()
         except Exception:
             log.exception("Failed to disconnect temporary auth client")
+
+
+def code_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="1", callback_data="authcode:digit:1"),
+         InlineKeyboardButton(text="2", callback_data="authcode:digit:2"),
+         InlineKeyboardButton(text="3", callback_data="authcode:digit:3")],
+        [InlineKeyboardButton(text="4", callback_data="authcode:digit:4"),
+         InlineKeyboardButton(text="5", callback_data="authcode:digit:5"),
+         InlineKeyboardButton(text="6", callback_data="authcode:digit:6")],
+        [InlineKeyboardButton(text="7", callback_data="authcode:digit:7"),
+         InlineKeyboardButton(text="8", callback_data="authcode:digit:8"),
+         InlineKeyboardButton(text="9", callback_data="authcode:digit:9")],
+        [InlineKeyboardButton(text="⌫", callback_data="authcode:back"),
+         InlineKeyboardButton(text="0", callback_data="authcode:digit:0"),
+         InlineKeyboardButton(text="✅ Tasdiqlash", callback_data="authcode:submit")],
+        [InlineKeyboardButton(text="🔄 Yangi kod", callback_data="authcode:resend"),
+         InlineKeyboardButton(text="❌ Bekor qilish", callback_data="authcode:cancel")],
+    ])
+
+def code_panel_text(count=0):
+    masked = " ".join(["●"] * count) if count else "—"
+    return (
+        "📩 <b>Telegram tasdiqlash kodi yuborildi</b>\\n\\n"
+        "⚠️ <b>Kodni xabar qilib yozmang!</b> Telegram bunday kodni avtomatik bekor qiladi.\\n"
+        "Quyidagi raqamli tugmalar orqali kiriting.\\n\\n"
+        f"Kiritilgan raqamlar: {masked} ({count}/8)\\n"
+        "Tugagach <b>✅ Tasdiqlash</b> tugmasini bosing."
+    )
+
+async def show_code_panel(target, count=0):
+    await target.answer(code_panel_text(count), reply_markup=code_keyboard())
+
+async def verify_code_callback(c: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    code = data.get("code_buffer", "")
+    client = _clients.get(c.from_user.id)
+    phone = data.get("phone")
+    phone_code_hash = data.get("phone_code_hash")
+    if not client or not phone or not phone_code_hash:
+        await c.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", show_alert=True)
+        await state.clear()
+        return
+    if not 4 <= len(code) <= 8 or not code.isdigit():
+        return await c.answer("Kod 4–8 ta raqamdan iborat bo‘lishi kerak.", show_alert=True)
+    await c.answer("Kod tekshirilmoqda…")
+    try:
+        await client.sign_in(phone=phone, code=code, phone_code_hash=phone_code_hash)
+        await finish_connection(c.message, state, client)
+    except SessionPasswordNeededError:
+        await state.set_state(Connect.password)
+        await c.message.edit_text(
+            "🔒 <b>Ikki bosqichli himoya yoqilgan.</b>\\n"
+            "Telegram akkauntingizning 2FA parolini keyingi xabarda yuboring. "
+            "Parol xabari avtomatik o‘chiriladi."
+        )
+    except PhoneCodeInvalidError:
+        await state.update_data(code_buffer="")
+        await c.message.edit_text(
+            "❌ Kod noto‘g‘ri. Yangi kod so‘rang yoki to‘g‘ri kodni tugmalar bilan kiriting.",
+            reply_markup=code_keyboard(),
+        )
+    except PhoneCodeExpiredError:
+        await state.update_data(code_buffer="")
+        await c.message.edit_text(
+            "⌛ Telegram bu kodni yaroqsiz deb topdi. Yangi kod so‘rang. "
+            "Kodni hech qachon xabar qilib yozmang — faqat pastdagi tugmalardan foydalaning.",
+            reply_markup=code_keyboard(),
+        )
+    except FloodWaitError as exc:
+        await c.message.edit_text(f"⏳ Telegram vaqtincha chekladi. {exc.seconds} soniya kuting.")
+    except Exception as exc:
+        log.exception("Telegram sign-in via inline keypad failed")
+        await c.message.edit_text(
+            f"❌ Tasdiqlashda xatolik ({type(exc).__name__}). /cancel qilib qayta urinib ko‘ring."
+        )
 
 async def delete_user_message(m):
     try:
@@ -161,7 +237,8 @@ async def resend_code(m: Message, state: FSMContext):
     try:
         sent = await client.send_code_request(phone)
         await state.update_data(phone_code_hash=sent.phone_code_hash)
-        await m.answer("📩 Yangi kod yuborildi. Endi faqat shu eng oxirgi kodni kiriting. Eski kod ishlamaydi. /resend ni qayta-qayta bosmang.")
+        await state.update_data(code_buffer="")
+        await m.answer("📩 Yangi kod yuborildi. Eski kod ishlamaydi. Kodni quyidagi raqamli tugmalar bilan kiriting — xabar qilib yozmang.", reply_markup=code_keyboard())
     except FloodWaitError as exc:
         await m.answer(f"⏳ Telegram vaqtincha chekladi. {exc.seconds} soniya kuting.")
     except Exception as exc:
@@ -172,39 +249,68 @@ async def resend_code(m: Message, state: FSMContext):
 async def code_received(m: Message, state: FSMContext):
     if not owner(m.from_user.id):
         return
-    code = (m.text or "").replace(" ", "").replace("-", "").strip()
+    # Telegram invalidates login codes that are typed/sent as chat messages.
+    # Never pass text entered here to Telethon.
     await delete_user_message(m)
-    if not code.isdigit() or not 4 <= len(code) <= 8:
-        return await m.answer("❌ Kod formati noto‘g‘ri. Faqat 4–8 xonali raqam kiriting. Masalan: <code>48291</code>. Bo‘sh joy, + belgi yoki matn yozmang.")
-    client = _clients.get(m.from_user.id)
+    await m.answer(
+        "⚠️ <b>Kodni xabar qilib yubormang!</b> Telegram bunday kodni avtomatik bekor qiladi.\\n"
+        "Yangi kod uchun /resend yuboring, so‘ng kodni faqat botdagi raqamli tugmalar bilan kiriting."
+    )
+
+@router.callback_query(F.data.startswith("authcode:"))
+async def code_keypad(c: CallbackQuery, state: FSMContext):
+    if not owner(c.from_user.id):
+        return await c.answer("Ruxsat yo‘q", show_alert=True)
+    if await state.get_state() != Connect.code.state:
+        return await c.answer("Kod kiritish jarayoni faol emas. /start orqali qayta boshlang.", show_alert=True)
+    action = c.data.split(":")
     data = await state.get_data()
-    if not client or not data.get("phone"):
+    code = data.get("code_buffer", "")
+
+    if len(action) == 3 and action[1] == "digit" and action[2].isdigit():
+        if len(code) >= 8:
+            return await c.answer("Ko‘pi bilan 8 ta raqam.")
+        code += action[2]
+        await state.update_data(code_buffer=code)
+        await c.answer()
+        return await c.message.edit_text(code_panel_text(len(code)), reply_markup=code_keyboard())
+
+    if len(action) == 2 and action[1] == "back":
+        code = code[:-1]
+        await state.update_data(code_buffer=code)
+        await c.answer()
+        return await c.message.edit_text(code_panel_text(len(code)), reply_markup=code_keyboard())
+
+    if len(action) == 2 and action[1] == "submit":
+        return await verify_code_callback(c, state)
+
+    if len(action) == 2 and action[1] == "resend":
+        client = _clients.get(c.from_user.id)
+        phone = data.get("phone")
+        if not client or not phone:
+            await c.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", show_alert=True)
+            return
+        try:
+            sent = await client.send_code_request(phone)
+            await state.update_data(phone_code_hash=sent.phone_code_hash, code_buffer="")
+            await c.answer("Yangi kod so‘raldi.")
+            return await c.message.edit_text(
+                code_panel_text(),
+                reply_markup=code_keyboard(),
+            )
+        except FloodWaitError as exc:
+            return await c.answer(f"{exc.seconds} soniya kuting.", show_alert=True)
+        except Exception as exc:
+            log.exception("Inline keypad resend failed")
+            return await c.answer(f"Kod yuborilmadi ({type(exc).__name__}).", show_alert=True)
+
+    if len(action) == 2 and action[1] == "cancel":
+        await cleanup_client(c.from_user.id)
         await state.clear()
-        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
-    try:
-        phone_code_hash = data.get("phone_code_hash")
-        if not phone_code_hash:
-            return await m.answer("⚠️ Kod so‘rovi ma’lumoti topilmadi. /resend buyrug‘ini bir marta yuboring.")
-        log.info("Verifying Telegram login code; code length=%s, hash_present=%s", len(code), bool(phone_code_hash))
-        await client.sign_in(
-            phone=data["phone"],
-            code=code,
-            phone_code_hash=phone_code_hash,
-        )
-        await finish_connection(m, state, client)
-    except SessionPasswordNeededError:
-        await state.set_state(Connect.password)
-        await m.answer("🔒 <b>Ikki bosqichli himoya yoqilgan.</b>\nTelegram akkauntingizning 2FA parolini yuboring. Xabar darhol o‘chiriladi. /cancel — bekor qilish.")
-    except PhoneCodeInvalidError:
-        await m.answer("❌ Kod noto‘g‘ri. Telegram yuborgan eng oxirgi kodni qayta kiriting.")
-    except PhoneCodeExpiredError:
-        log.warning("Telegram rejected the submitted login code as expired; keeping connection open for a fresh code")
-        await m.answer("⌛ Bu kod eskirgan yoki oldingi so‘rovga tegishli. /resend ni bir marta yuboring, Telegram yuborgan YANGI kodni kiriting. Eski kodni ishlatmang.")
-    except FloodWaitError as exc:
-        await m.answer(f"⏳ Juda ko‘p urinish. {exc.seconds} soniya kuting, so‘ng /cancel qilib qayta boshlang.")
-    except Exception as exc:
-        log.exception("Telegram sign-in failed")
-        await m.answer(f"❌ Kodni tekshirishda xatolik ({type(exc).__name__}). Kodni qayta tekshiring yoki /cancel qiling.")
+        await c.answer("Ulanish bekor qilindi.")
+        return await c.message.edit_text("❌ Ulanish bekor qilindi.")
+
+    await c.answer("Noma’lum amal.", show_alert=True)
 
 @router.message(Connect.password)
 async def password_received(m: Message, state: FSMContext):
