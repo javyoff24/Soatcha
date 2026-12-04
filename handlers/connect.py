@@ -110,12 +110,11 @@ async def phone_received(m: Message, state: FSMContext):
         await client.connect()
         sent = await client.send_code_request(phone)
         _clients[m.from_user.id] = client
-        await state.update_data(phone_code_hash=sent.phone_code_hash)
         await state.set_state(Connect.code)
         await m.answer(
             "📩 <b>Tasdiqlash kodi yuborildi.</b>\n\n"
             "Telegram ilovasidagi kodni bo‘sh joysiz kiriting. Masalan: <code>44455</code>\n"
-            "Kod xabari maxfiylik uchun o‘chiriladi. /cancel — bekor qilish."
+            "Kod xabari maxfiylik uchun o‘chiriladi. /resend — yangi kod so‘rash, /cancel — bekor qilish."
         )
     except PhoneNumberInvalidError:
         await client.disconnect()
@@ -136,6 +135,25 @@ async def phone_received(m: Message, state: FSMContext):
         log.exception("Telegram send-code failed")
         await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False))
 
+@router.message(Command("resend"), Connect.code)
+async def resend_code(m: Message, state: FSMContext):
+    if not owner(m.from_user.id):
+        return
+    client = _clients.get(m.from_user.id)
+    data = await state.get_data()
+    phone = data.get("phone")
+    if not client or not phone:
+        await state.clear()
+        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
+    try:
+        await client.send_code_request(phone)
+        await m.answer("📩 Yangi tasdiqlash kodi so‘raldi. Faqat eng oxirgi kelgan kodni kiriting. /resend ni ketma-ket bosmang.")
+    except FloodWaitError as exc:
+        await m.answer(f"⏳ Telegram vaqtincha chekladi. {exc.seconds} soniya kuting.")
+    except Exception as exc:
+        log.exception("Telegram resend-code failed")
+        await m.answer(f"❌ Yangi kod yuborilmadi ({type(exc).__name__}). /cancel qilib qayta urinib ko‘ring.")
+
 @router.message(Connect.code)
 async def code_received(m: Message, state: FSMContext):
     if not owner(m.from_user.id):
@@ -146,14 +164,13 @@ async def code_received(m: Message, state: FSMContext):
         return await m.answer("❌ Kod formati noto‘g‘ri. Telegram yuborgan raqamli kodni kiriting.")
     client = _clients.get(m.from_user.id)
     data = await state.get_data()
-    if not client or not data.get("phone_code_hash"):
+    if not client or not data.get("phone"):
         await state.clear()
         return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
     try:
         await client.sign_in(
             phone=data["phone"],
             code=code,
-            phone_code_hash=data["phone_code_hash"],
         )
         await finish_connection(m, state, client)
     except SessionPasswordNeededError:
