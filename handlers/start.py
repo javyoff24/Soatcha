@@ -1,18 +1,28 @@
 from aiogram import Router,F
 from aiogram.filters import CommandStart,Command
 from aiogram.types import Message,CallbackQuery
-from db import ensure_user,get_user
+from config import ADMIN_ID
 from keyboards import main_menu,settings_menu,back
+from db import get_settings
 router=Router()
+def allowed(uid): return uid==ADMIN_ID
 @router.message(CommandStart())
 async def start(m:Message):
- await ensure_user(m.from_user.id); await m.answer('👋 Assalomu alaykum! Men <b>Soatcha</b> botiman.\n\nIsmingizga jonli soat qo‘shaman va bio sanagichlarini avtomatik yangilayman.',reply_markup=main_menu())
-@router.callback_query(F.data=='home')
-async def home(c:CallbackQuery): await c.message.edit_text('🏠 <b>Soatcha bosh menyusi</b>',reply_markup=main_menu()); await c.answer()
-@router.callback_query(F.data=='help')
+ if not allowed(m.from_user.id): return await m.answer("⛔ Bu bot shaxsiy foydalanish uchun.")
+ await m.answer("👋 Assalomu alaykum! <b>Soatcha</b> tayyor. Profil soati va bio sanagichlarini boshqarish uchun sozlamalarni oching.",reply_markup=main_menu())
+@router.callback_query(F.data=="home")
+async def home(c:CallbackQuery):
+ if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
+ await c.message.edit_text("🏠 <b>Soatcha bosh menyusi</b>",reply_markup=main_menu()); await c.answer()
+@router.callback_query(F.data=="help")
 async def help_page(c:CallbackQuery):
- await c.message.edit_text('ℹ️ <b>Yordam</b>\n🔐 Ulanish — Telegram hisobingizni ulang.\n🕒 Soat — ismingiz oxirida ko‘rinadi.\n📝 Bio — sanagich shablonlari.\n\nSession shifrlanadi. Kod va parol saqlanmaydi. /logout barcha ma’lumotni o‘chiradi.',reply_markup=back('home')); await c.answer()
-@router.callback_query(F.data=='settings')
-async def settings(c:CallbackQuery): await c.message.edit_text('⚙️ <b>Sozlamalar</b>',reply_markup=settings_menu(await get_user(c.from_user.id))); await c.answer()
-@router.message(Command('settings'))
-async def settings_cmd(m:Message): await ensure_user(m.from_user.id); await m.answer('⚙️ <b>Sozlamalar</b>',reply_markup=settings_menu(await get_user(m.from_user.id)))
+ if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
+ await c.message.edit_text("ℹ️ <b>Yordam</b>\n\n🕒 Soat — profilingiz ismi oxirida ko‘rinadi.\n📝 Bio — sana bo‘yicha qolgan kunlarni chiqaradi.\n\nLogin kodi va 2FA paroli botga yuborilmaydi: hisob faqat server terminalida ulanadi. Session shifrlangan holda saqlanadi. /logout ulanishni uzadi.",reply_markup=back("home")); await c.answer()
+@router.callback_query(F.data=="settings")
+async def settings(c:CallbackQuery):
+ if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
+ await c.message.edit_text("⚙️ <b>Sozlamalar</b>",reply_markup=settings_menu(await get_settings())); await c.answer()
+@router.message(Command("settings"))
+async def settings_cmd(m:Message):
+ if not allowed(m.from_user.id): return
+ await m.answer("⚙️ <b>Sozlamalar</b>",reply_markup=settings_menu(await get_settings()))
