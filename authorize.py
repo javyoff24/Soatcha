@@ -12,6 +12,7 @@ async def main():
  await save_session(client.session.save())
  await set_value("first_name",me.first_name or "")
  await set_value("last_name",me.last_name or "")
+ await set_value("original_bio",me.about or "")
  print("Session shifrlangan holda saqlandi. Hisob:",me.first_name)
  await client.disconnect()
 if __name__=="__main__": asyncio.run(main())
