@@ -15,8 +15,7 @@ from telethon.sessions import StringSession
 from telethon.errors import (
     SessionPasswordNeededError, PhoneCodeInvalidError,
     PhoneNumberInvalidError, PasswordHashInvalidError,
-    PhoneCodeExpiredError, PhoneCodeHashEmptyError,
-    PhoneCodeHashInvalidError, FloodWaitError, RPCError,
+    PhoneCodeExpiredError, FloodWaitError, RPCError,
 )
 from telethon.tl.functions.users import GetFullUserRequest
 
@@ -160,9 +159,9 @@ async def code_received(m: Message, state: FSMContext):
     except SessionPasswordNeededError:
         await state.set_state(Connect.password)
         await m.answer("🔒 <b>Ikki bosqichli himoya yoqilgan.</b>\nTelegram akkauntingizning 2FA parolini yuboring. Xabar darhol o‘chiriladi. /cancel — bekor qilish.")
-    except (PhoneCodeInvalidError, PhoneCodeHashInvalidError):
+    except PhoneCodeInvalidError:
         await m.answer("❌ Kod noto‘g‘ri. Telegram yuborgan eng oxirgi kodni qayta kiriting.")
-    except (PhoneCodeExpiredError, PhoneCodeHashEmptyError):
+    except PhoneCodeExpiredError:
         await cleanup_client(m.from_user.id)
         await state.clear()
         await m.answer("⌛ Kod muddati tugadi. /start orqali qayta ulang.")
