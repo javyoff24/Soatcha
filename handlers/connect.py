@@ -136,6 +136,18 @@ async def phone_received(m: Message, state: FSMContext):
         log.exception("Telegram send-code failed")
         await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False))
 
+@router.message(Command("format"), Connect.code)
+async def code_format_help(m: Message):
+    if not owner(m.from_user.id):
+        return
+    await m.answer(
+        "🔢 <b>Kodni kiritish formati</b>\n\n"
+        "Faqat Telegram yuborgan eng oxirgi kodni yuboring.\n"
+        "Misol: <code>48291</code>\n"
+        "Faqat raqamlar, bo‘sh joysiz. + belgi yoki boshqa matn kerak emas.\n\n"
+        "Kod eskirgan bo‘lsa /resend ni bir marta yuboring."
+    )
+
 @router.message(Command("resend"), Connect.code)
 async def resend_code(m: Message, state: FSMContext):
     if not owner(m.from_user.id):
