@@ -1,14 +1,34 @@
-from aiogram.types import InlineKeyboardMarkup,InlineKeyboardButton
-def main_menu():
- return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⚙️ Sozlamalar",callback_data="settings")],[InlineKeyboardButton(text="ℹ️ Yordam",callback_data="help")]])
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+
+def main_menu(connected=False):
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=("🟢 Akkaunt ulangan" if connected else "🔐 Telegram akkauntini ulash"), callback_data="connect")],
+        [InlineKeyboardButton(text="📝 Bio shablonlari", callback_data="bio_templates")],
+        [InlineKeyboardButton(text="⚙️ Sozlamalar", callback_data="settings")],
+        [InlineKeyboardButton(text="ℹ️ Yordam", callback_data="help")],
+    ])
+
 def back(target="settings"):
- return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ Orqaga",callback_data=target)]])
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ Orqaga", callback_data=target)]])
+
 def settings_menu(u):
- return InlineKeyboardMarkup(inline_keyboard=[
-  [InlineKeyboardButton(text="🕒 Ismda soat: "+("🟢" if u["clock_enabled"] else "⚪️"),callback_data="clock")],
-  [InlineKeyboardButton(text="🔣 Ajratgich",callback_data="separator"),InlineKeyboardButton(text="🔢 Shrift",callback_data="font")],
-  [InlineKeyboardButton(text="🌍 Vaqt mintaqasi",callback_data="timezone")],
-  [InlineKeyboardButton(text="📝 Bio sanagich: "+("🟢" if u["bio_enabled"] else "⚪️"),callback_data="bio")],
-  [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")]])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🕒 Ismda soat: "+("🟢" if u["clock_enabled"] else "⚪️"),callback_data="clock")],
+        [InlineKeyboardButton(text="🔣 Ajratgich",callback_data="separator"),InlineKeyboardButton(text="🔢 Shrift",callback_data="font")],
+        [InlineKeyboardButton(text="🌍 Vaqt mintaqasi",callback_data="timezone")],
+        [InlineKeyboardButton(text="📝 Bio sanagich: "+("🟢" if u["bio_enabled"] else "⚪️"),callback_data="bio")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")]])
+
 def choices(items,prefix):
- return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=label,callback_data=f"{prefix}:{value}")] for label,value in items]+[[InlineKeyboardButton(text="⬅️ Orqaga",callback_data="settings")]])
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=label,callback_data=f"{prefix}:{value}")] for label,value in items]+[[InlineKeyboardButton(text="⬅️ Orqaga",callback_data="settings")]])
+
+def bio_templates():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🌙 Ramazon — avtomatik",callback_data="bioadd:ramadan")],
+        [InlineKeyboardButton(text="🎆 Yangi yil — avtomatik",callback_data="bioadd:newyear")],
+        [InlineKeyboardButton(text="🎂 Tug‘ilgan kun",callback_data="bioadd:birthday")],
+        [InlineKeyboardButton(text="🇺🇿 Mustaqillik kuni",callback_data="bioadd:independence")],
+        [InlineKeyboardButton(text="✍️ O‘z shablonim",callback_data="bioadd:custom")],
+        [InlineKeyboardButton(text="📋 Mening sanagichlarim",callback_data="biolist")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
+    ])
