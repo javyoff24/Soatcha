@@ -100,7 +100,7 @@ async def verify_code_callback(c: CallbackQuery, state: FSMContext):
     await c.answer("Kod tekshirilmoqda…")
     try:
         await client.sign_in(phone=phone, code=code, phone_code_hash=phone_code_hash)
-        await finish_connection(c.message, state, client)
+        await finish_connection(c.message, state, client, uid=c.from_user.id)
     except SessionPasswordNeededError:
         await state.set_state(Connect.password)
         await c.message.edit_text(
@@ -330,8 +330,8 @@ async def password_received(m: Message, state: FSMContext):
         log.exception("Telegram 2FA failed")
         await m.answer(f"❌ 2FA tekshiruvida xatolik ({type(exc).__name__}). /cancel qilib qayta urinib ko‘ring.")
 
-async def finish_connection(m: Message, state: FSMContext, client: TelegramClient):
-    uid = m.from_user.id
+async def finish_connection(m: Message, state: FSMContext, client: TelegramClient, uid=None):
+    uid = uid or m.from_user.id
     try:
         me = await client.get_me()
         # Persist the authorized session before requesting optional profile metadata.
