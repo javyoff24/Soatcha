@@ -110,6 +110,7 @@ async def phone_received(m: Message, state: FSMContext):
         await client.connect()
         sent = await client.send_code_request(phone)
         _clients[m.from_user.id] = client
+        await state.update_data(phone_code_hash=sent.phone_code_hash)
         await state.set_state(Connect.code)
         await m.answer(
             "📩 <b>Tasdiqlash kodi yuborildi.</b>\n\n"
@@ -146,8 +147,9 @@ async def resend_code(m: Message, state: FSMContext):
         await state.clear()
         return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
     try:
-        await client.send_code_request(phone)
-        await m.answer("📩 Yangi tasdiqlash kodi so‘raldi. Faqat eng oxirgi kelgan kodni kiriting. /resend ni ketma-ket bosmang.")
+        sent = await client.send_code_request(phone)
+        await state.update_data(phone_code_hash=sent.phone_code_hash)
+        await m.answer("📩 Yangi kod yuborildi. Endi faqat shu eng oxirgi kodni kiriting. Eski kod ishlamaydi. /resend ni qayta-qayta bosmang.")
     except FloodWaitError as exc:
         await m.answer(f"⏳ Telegram vaqtincha chekladi. {exc.seconds} soniya kuting.")
     except Exception as exc:
@@ -161,16 +163,21 @@ async def code_received(m: Message, state: FSMContext):
     code = (m.text or "").replace(" ", "").replace("-", "").strip()
     await delete_user_message(m)
     if not code.isdigit() or not 4 <= len(code) <= 8:
-        return await m.answer("❌ Kod formati noto‘g‘ri. Telegram yuborgan raqamli kodni kiriting.")
+        return await m.answer("❌ Kod formati noto‘g‘ri. Faqat 4–8 xonali raqam kiriting. Masalan: <code>48291</code>. Bo‘sh joy, + belgi yoki matn yozmang.")
     client = _clients.get(m.from_user.id)
     data = await state.get_data()
     if not client or not data.get("phone"):
         await state.clear()
         return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
     try:
+        phone_code_hash = data.get("phone_code_hash")
+        if not phone_code_hash:
+            return await m.answer("⚠️ Kod so‘rovi ma’lumoti topilmadi. /resend buyrug‘ini bir marta yuboring.")
+        log.info("Verifying Telegram login code; code length=%s, hash_present=%s", len(code), bool(phone_code_hash))
         await client.sign_in(
             phone=data["phone"],
             code=code,
+            phone_code_hash=phone_code_hash,
         )
         await finish_connection(m, state, client)
     except SessionPasswordNeededError:
@@ -179,9 +186,8 @@ async def code_received(m: Message, state: FSMContext):
     except PhoneCodeInvalidError:
         await m.answer("❌ Kod noto‘g‘ri. Telegram yuborgan eng oxirgi kodni qayta kiriting.")
     except PhoneCodeExpiredError:
-        await cleanup_client(m.from_user.id)
-        await state.clear()
-        await m.answer("⌛ Kod muddati tugadi. /start orqali qayta ulang.")
+        log.warning("Telegram rejected the submitted login code as expired; keeping connection open for a fresh code")
+        await m.answer("⌛ Bu kod eskirgan yoki oldingi so‘rovga tegishli. /resend ni bir marta yuboring, Telegram yuborgan YANGI kodni kiriting. Eski kodni ishlatmang.")
     except FloodWaitError as exc:
         await m.answer(f"⏳ Juda ko‘p urinish. {exc.seconds} soniya kuting, so‘ng /cancel qilib qayta boshlang.")
     except Exception as exc:
