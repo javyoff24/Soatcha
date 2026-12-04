@@ -43,6 +43,8 @@ async def main():
         BotCommand(command="biolist", description="Bio sanagichlar"),
         BotCommand(command="bioclear", description="Bio sanagichlarni tozalash"),
         BotCommand(command="logout", description="Ulanishni uzish"),
+        BotCommand(command="resend", description="Yangi tasdiqlash kodi so‘rash"),
+        BotCommand(command="format", description="Kodni qanday kiritish"),
     ])
 
     app = web.Application()
