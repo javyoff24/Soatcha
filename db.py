@@ -19,9 +19,6 @@ async def set_value(key,value):
  async with aiosqlite.connect(DB_PATH) as db:
   await db.execute(f"UPDATE settings SET {key}=? WHERE id=1",(value,))
   await db.commit()
-async def save_session(value):
- await set_value("session",_cipher.encrypt(value.encode()))
-def decrypt_session(value):
- return _cipher.decrypt(bytes(value)).decode() if value else None
-async def clear_session():
- await set_value("session",None)
+async def save_session(value): await set_value("session",_cipher.encrypt(value.encode()))
+def decrypt_session(value): return _cipher.decrypt(bytes(value)).decode() if value else None
+async def clear_session(): await set_value("session",None)
