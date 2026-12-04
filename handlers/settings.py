@@ -11,6 +11,7 @@ from db import get_settings, set_value
 from keyboards import settings_menu, choices, back, bio_templates
 from fonts import FONTS
 from services.userbot import userbot
+from services.bio import refresh_bio
 
 router = Router()
 class Bio(StatesGroup): template = State(); birthday = State()
@@ -60,6 +61,7 @@ async def bio_toggle(c: CallbackQuery):
     if not row.get("session"): return await c.answer("Avval akkauntni ulang", show_alert=True)
     enabled=0 if row["bio_enabled"] else 1
     await set_value("bio_enabled", enabled)
+    if enabled: await refresh_bio()
     await show(c); await c.answer("Bio sanagich yoqildi" if enabled else "Bio sanagich o‘chirildi")
 
 @router.callback_query(F.data.startswith("bioadd:"))
@@ -84,6 +86,7 @@ async def bio_add(c: CallbackQuery, state: FSMContext):
         items.append(defaults[kind])
         await set_value("bio_templates",json.dumps(items,ensure_ascii=False))
         await set_value("bio_enabled",1)
+        await refresh_bio()
         await c.message.edit_text("✅ Shablon qo‘shildi va bio avtomatik yangilanadi.",reply_markup=bio_templates())
     await c.answer()
 
@@ -95,6 +98,7 @@ async def birthday_save(m: Message, state: FSMContext):
         item={"type":"birthday","month":d.month,"day":d.day,"template":"🎂 Tug‘ilgan kunimgacha {days} kun qoldi"}
         row=await get_settings(); items=json.loads(row["bio_templates"] or "[]")
         items.append(item); await set_value("bio_templates",json.dumps(items,ensure_ascii=False)); await set_value("bio_enabled",1)
+        await refresh_bio()
         await state.clear(); await m.answer("✅ Tug‘ilgan kun sanagichi qo‘shildi.")
     except Exception: await m.answer("Sana noto‘g‘ri. YYYY-MM-DD formatida yuboring.")
 
@@ -108,6 +112,7 @@ async def bio_save(m: Message, state: FSMContext):
         row=await get_settings(); items=json.loads(row["bio_templates"] or "[]")
         items.append({"type":"fixed","template":template,"date":target})
         await set_value("bio_templates",json.dumps(items,ensure_ascii=False)); await set_value("bio_enabled",1)
+        await refresh_bio()
         await state.clear(); await m.answer("✅ Bio sanagichi saqlandi va yoqildi.")
     except Exception: await m.answer("Format xato. Namuna: 🎂 Tug‘ilgan kunimgacha {days} kun qoldi | 2027-05-10")
 
