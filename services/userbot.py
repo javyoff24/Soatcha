@@ -28,13 +28,15 @@ class Userbot:
    await asyncio.sleep(exc.seconds+1)
    await client(UpdateProfileRequest(**kwargs)); return True
   except Exception:
-   log.exception("Telegram profilini yangilashda xatolik")
+   log.exception("Profilni yangilashda xatolik")
    return False
  async def update_clock(self,now_text):
   row=await get_settings()
   if not row["clock_enabled"]: return
   clock=format_digits(now_text,row["font_name"])
-  first=(row["first_name"] or "").split(" "+(row["separator"] or "|")+" ")[0].strip()
+  first=row["first_name"] or ""
+  suffix=" "+(row["separator"] or "|")+" "
+  if suffix in first: first=first.split(suffix)[0]
   name=f"{first} {row['separator']} {clock}".strip()
   await self.update_profile(first_name=name,last_name=row["last_name"] or "")
  async def close(self):
