@@ -1,24 +1,31 @@
 # Soatcha
-Telegram profilingizdagi ismga soat qo‘shish va bio sanagichlarini boshqarish boti.
+Telegram profilingizdagi ismga jonli soat qo‘shish va bio sanagichlarini boshqarish boti.
 
-## Xavfsiz ulanish
-Telegram login kodi va 2FA paroli bot chatida so‘ralmaydi. Userbot hisobini faqat o‘zingiz boshqaradigan kompyuter/server terminalida `python authorize.py` buyrug‘i bilan ulang. Session Fernet bilan shifrlanib SQLite bazasida saqlanadi. Bot faqat `ADMIN_ID` egasiga xizmat qiladi.
-
-## O‘rnatish (Python 3.11+)
-1. `.env.example` ni `.env` ga nusxalang.
-2. @BotFather tokeni, https://my.telegram.org API_ID/API_HASH, Telegram raqamli user ID va Fernet kalitini kiriting.
-3. Kalit yarating: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
+## Ishga tushirish
+1. `.env.example` faylini `.env` ga nusxalang.
+2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID` qiymatlarini kiriting.
+3. Fernet kaliti yarating: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
 4. `pip install -r requirements.txt`
-5. Hisobni terminalda ulang: `python authorize.py` (kod/2FA faqat terminalda).
-6. `python bot.py`
+5. `python bot.py`
 
-## Funksiyalar
-- Ismda jonli soat
-- Ajratgich: | • — ⏰
-- Raqam shriftlari: oddiy, qalin, doirali, sans, yuqori indeks
-- Vaqt mintaqasi
-- Bir nechta bio sanagich shabloni: `🎂 Tug‘ilgan kunimgacha {days} kun qoldi | 2027-05-10`
-- `/logout` — session va sozlamalarni o‘chirish
+## Telegram akkauntini ulash
+Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Telefon raqami, Telegram tasdiqlash kodi va zarur bo‘lsa 2FA paroli so‘raladi. Kod/parol xabarlari o‘chirishga harakat qilinadi, logga yozilmaydi; session Fernet bilan shifrlanib SQLite’da saqlanadi. Faqat o‘zingiz ishonadigan bot/serverda foydalaning. Hech kimga kod yoki 2FA parolingizni bermang. /cancel ulanishni bekor qiladi.
+
+## Standart sozlamalar
+- Akkaunt ulangach profil soati avtomatik yoqiladi.
+- Vaqt mintaqasi: Asia/Tashkent.
+- Ajratgich: |, shrift: oddiy.
+- Bio sanagichlari foydalanuvchi tanlagandan keyin yoqiladi.
+
+## Bio shablonlari
+- Ramazon — Hijriy taqvim asosida keyingi 1-Ramazon sanasini hisoblaydi (mahalliy hilol e’lonidan farq qilishi mumkin).
+- Yangi yil — keyingi 1-yanvargacha.
+- Tug‘ilgan kun — foydalanuvchi kiritgan oy/kun.
+- Mustaqillik kuni — har yili 1-sentabr.
+- O‘z shablonim — `{days}` va sana: `Matn {days} kun qoldi | 2027-05-10`.
+
+## Buyruqlar
+/start — bosh menyu; /settings — sozlamalar; /biolist — sanagichlar; /bioclear — sanagichlarni tozalash; /logout — akkauntni uzish.
 
 ## Render
-Build: `pip install -r requirements.txt`; Start: `python bot.py`. Persistent Disk ulang va `DB_PATH=/var/data/soatcha.db` belgilang. Environment variables: `BOT_TOKEN`, `API_ID`, `API_HASH`, `ENCRYPTION_KEY`, `ADMIN_ID`. Bitta instance ishlating.
+Build: `pip install -r requirements.txt`; Start: `python bot.py`. Doimiy SQLite ma’lumotlari uchun Persistent Disk kerak. Bitta instance ishlating.
