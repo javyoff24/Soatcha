@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from hijridate import Gregorian, Hijri
 from db import get_settings, list_users
 from services.userbot import userbot
+from bio_fonts import apply_bio_font
 log = logging.getLogger(__name__)
 
 def next_target(item, today):
@@ -36,7 +37,10 @@ async def refresh_bio(user_id):
         if target:
             days=(target-today).days
             if days>=0: texts.append(item["template"].replace("{days}",str(days)))
-    if texts: return await userbot.update_profile(user_id,about=" • ".join(texts)[:70])
+    if texts:
+        combined = " • ".join(texts)[:70]
+        styled = apply_bio_font(combined, row.get("bio_font") or "plain")
+        return await userbot.update_profile(user_id,about=styled[:70])
     return False
 
 async def bio_loop():
