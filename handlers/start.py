@@ -3,67 +3,79 @@ from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, CallbackQuery
 from config import ADMIN_ID
 from keyboards import main_menu, settings_menu, back, bio_templates
-from db import get_settings
+from db import get_settings, list_users
 
-router = Router()
-def allowed(uid): return uid == ADMIN_ID
+router=Router()
+def is_admin(uid): return uid==ADMIN_ID
+
+async def admin_text():
+    users=await list_users()
+    total=len(users); connected=sum(x["connected"] for x in users)
+    clocks=sum(x["clock_enabled"] for x in users)
+    bios=sum(x["bio_enabled"] for x in users)
+    return ("🛡 <b>Soatcha — Admin panel</b>\n\n"
+            f"👥 Foydalanuvchilar: <b>{total}</b>\n"
+            f"🔗 Ulangan akkauntlar: <b>{connected}</b>\n"
+            f"🕒 Faol soatlar: <b>{clocks}</b>\n"
+            f"📝 Faol bio: <b>{bios}</b>\n\n"
+            "Har bir foydalanuvchi faqat o‘z Telegram akkaunti va sozlamalarini boshqaradi.")
 
 @router.message(CommandStart())
-async def start(m: Message):
-    if not allowed(m.from_user.id):
-        return await m.answer("⛔ Bu bot shaxsiy foydalanish uchun.")
-    row = await get_settings()
-    connected = bool(row.get("session"))
-    if connected:
-        text = "👋 <b>Soatcha</b>ga xush kelibsiz! Akkauntingiz ulangan. Soat va bio sozlamalarini boshqarishingiz mumkin."
-    else:
-        text = ("👋 <b>Soatcha</b>ga xush kelibsiz!\n\n"
-                "Boshlash uchun avval Telegram akkauntingizni ulang. Ulangandan so‘ng profil soati avtomatik yoqiladi. "
-                "Keyin bio shablonlaridan foydalanishingiz mumkin.")
-    await m.answer(text, reply_markup=main_menu(connected))
+async def start(m:Message):
+    row=await get_settings(m.from_user.id)
+    connected=bool(row.get("session"))
+    text=("👋 <b>Soatcha</b>ga xush kelibsiz!\n\n"
+          "Telegram profilingizga har daqiqada yangilanadigan soat qo‘shing, shrift va mintaqani tanlang, bio sanagichlarini sozlang.\n"
+          "Boshlash uchun o‘z Telegram akkauntingizni ulang." if not connected else
+          "👋 <b>Soatcha</b>ga xush kelibsiz! Akkauntingiz ulangan. Sozlamalarni boshqarishingiz mumkin.")
+    await m.answer(text,reply_markup=main_menu(connected,is_admin(m.from_user.id)))
 
-@router.callback_query(F.data == "home")
-async def home(c: CallbackQuery):
-    if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q", show_alert=True)
-    row = await get_settings()
-    await c.message.edit_text("🏠 <b>Soatcha bosh menyusi</b>", reply_markup=main_menu(bool(row.get("session"))))
+@router.callback_query(F.data=="admin")
+async def admin_callback(c:CallbackQuery):
+    if not is_admin(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
+    await c.message.edit_text(await admin_text(),reply_markup=back("home"))
     await c.answer()
 
-@router.callback_query(F.data == "help")
-async def help_page(c: CallbackQuery):
-    if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q", show_alert=True)
+@router.message(Command("admin"))
+async def admin_command(m:Message):
+    if not is_admin(m.from_user.id): return
+    await m.answer(await admin_text(),reply_markup=back("home"))
+
+@router.callback_query(F.data=="home")
+async def home(c:CallbackQuery):
+    row=await get_settings(c.from_user.id)
+    await c.message.edit_text("🏠 <b>Soatcha bosh menyusi</b>",reply_markup=main_menu(bool(row.get("session")),is_admin(c.from_user.id)))
+    await c.answer()
+
+@router.callback_query(F.data=="help")
+async def help_page(c:CallbackQuery):
     await c.message.edit_text(
-        "ℹ️ <b>Yordam</b>\n\n🔐 Avval Telegram akkauntingizni ulang.\n"
-        "🕒 Soat — profilingiz ismi oxirida ko‘rinadi.\n"
-        "📝 Bio — Ramazon, Yangi yil va boshqa sanalargacha qolgan kunlarni ko‘rsatadi.\n\n"
-        "Login kodi va 2FA parolini faqat o‘zingiz yuboring. Bot ularni logga yozmaydi; "
-        "session shifrlangan holda saqlanadi. Ishonchingiz komil bo‘lmasa, ulanishni bekor qiling.",
+        "ℹ️ <b>Yordam</b>\n\n🔐 O‘z Telegram akkauntingizni ulang.\n"
+        "🕒 Soat profilingiz ismida har daqiqada yangilanadi.\n"
+        "🌍 Mintaqa, 🔣 ajratgich va 🔢 shriftni tanlang.\n"
+        "📝 Bio sanagichlari sizning akkauntingizda ishlaydi.\n\n"
+        "Login kodi va 2FA parolini hech kimga bermang. Har bir foydalanuvchining sessioni alohida shifrlanadi.",
         reply_markup=back("home"))
     await c.answer()
 
-@router.callback_query(F.data == "settings")
-async def settings(c: CallbackQuery):
-    if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q", show_alert=True)
-    row = await get_settings()
+@router.callback_query(F.data=="settings")
+async def settings(c:CallbackQuery):
+    row=await get_settings(c.from_user.id)
     if not row.get("session"):
-        await c.message.edit_text("Avval Telegram akkauntingizni ulang.", reply_markup=main_menu(False))
+        await c.message.edit_text("Avval Telegram akkauntingizni ulang.",reply_markup=main_menu(False,is_admin(c.from_user.id)))
     else:
-        await c.message.edit_text("⚙️ <b>Sozlamalar</b>", reply_markup=settings_menu(row))
+        await c.message.edit_text("⚙️ <b>Sozlamalar</b>",reply_markup=settings_menu(row))
     await c.answer()
 
 @router.message(Command("settings"))
-async def settings_cmd(m: Message):
-    if not allowed(m.from_user.id): return
-    row = await get_settings()
-    if not row.get("session"):
-        return await m.answer("Avval Telegram akkauntingizni ulang.", reply_markup=main_menu(False))
-    await m.answer("⚙️ <b>Sozlamalar</b>", reply_markup=settings_menu(row))
+async def settings_cmd(m:Message):
+    row=await get_settings(m.from_user.id)
+    if not row.get("session"): return await m.answer("Avval Telegram akkauntingizni ulang.",reply_markup=main_menu(False,is_admin(m.from_user.id)))
+    await m.answer("⚙️ <b>Sozlamalar</b>",reply_markup=settings_menu(row))
 
-@router.callback_query(F.data == "bio_templates")
-async def templates(c: CallbackQuery):
-    if not allowed(c.from_user.id): return await c.answer("Ruxsat yo‘q", show_alert=True)
-    row = await get_settings()
-    if not row.get("session"):
-        await c.answer("Avval akkauntni ulang", show_alert=True); return
-    await c.message.edit_text("📝 <b>Bio shablonlari</b>\nKerakli sanagichni tanlang:", reply_markup=bio_templates())
+@router.callback_query(F.data=="bio_templates")
+async def templates(c:CallbackQuery):
+    row=await get_settings(c.from_user.id)
+    if not row.get("session"): return await c.answer("Avval akkauntni ulang",show_alert=True)
+    await c.message.edit_text("📝 <b>Bio shablonlari</b>\nKerakli sanagichni tanlang:",reply_markup=bio_templates())
     await c.answer()
