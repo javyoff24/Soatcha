@@ -146,7 +146,8 @@ async def bio_add(c:CallbackQuery,state:FSMContext):
     row=await get_settings(uid)
     if not row.get("session"): return await c.answer("Avval Telegram akkauntini ulang",show_alert=True)
     if len(json.loads(row["bio_templates"] or "[]")) >= 5:
-        return await c.answer("Ko‘pi bilan 5 ta bio shablon qo‘shish mumkin.",show_alert=True)\n    if kind=="custom":
+        return await c.answer("Ko‘pi bilan 5 ta bio shablon qo‘shish mumkin.",show_alert=True)
+    if kind=="custom":
         await state.set_state(Bio.template)
         await c.message.answer("Shablon va sanani yuboring:\n<code>🎂 Tug‘ilgan kunimgacha {days} kun qoldi | 2027-05-10</code>")
     elif kind=="birthday":
