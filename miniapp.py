@@ -234,10 +234,15 @@ async def miniapp_save_settings(request):
         bio_font_changed = bio_font != (row.get("bio_font") or "plain")
         if "bio_font" in body:
             await set_value("bio_font", bio_font, uid)
-            if bio_font_changed and row.get("bio_enabled") and "bio_templates" not in body:
-                from services.bio import refresh_bio
-                if not await refresh_bio(uid):
-                    raise RuntimeError("Bio shriftini yangilab bo‘lmadi.")
+            if bio_font_changed and "bio_templates" not in body and "bio_text" not in body:
+                if row.get("bio_enabled"):
+                    from services.bio import refresh_bio
+                    if not await refresh_bio(uid):
+                        raise RuntimeError("Bio shriftini yangilab bo‘lmadi.")
+                elif row.get("bio_text"):
+                    styled_existing = apply_bio_font(row.get("bio_text") or "", bio_font)
+                    if not await userbot.update_profile(uid, about=styled_existing[:70]):
+                        raise RuntimeError("Bio shriftini yangilab bo‘lmadi.")
 
         if "bio_templates" in body:
             templates = body["bio_templates"]
