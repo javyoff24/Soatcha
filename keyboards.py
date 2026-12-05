@@ -8,7 +8,6 @@ def main_menu(connected=False, admin=False):
         rows.append([InlineKeyboardButton(text="📱 Soatcha Mini App", web_app=WebAppInfo(url=MINIAPP_URL))])
     rows.extend([
         [InlineKeyboardButton(text=("🟢 Akkaunt ulangan" if connected else "🔐 Telegram akkauntini ulash"), callback_data="connect")],
-        [InlineKeyboardButton(text="📝 Bio shablonlari", callback_data="bio_templates")],
         [InlineKeyboardButton(text="⚙️ Sozlamalar", callback_data="settings")],
         [InlineKeyboardButton(text="ℹ️ Yordam", callback_data="help")],
     ])
@@ -27,6 +26,7 @@ def settings_menu(u):
         [InlineKeyboardButton(text="🔣 Ajratgich", callback_data="separator"), InlineKeyboardButton(text="🔢 Shrift", callback_data="font")],
         [InlineKeyboardButton(text="🌍 Vaqt mintaqasi", callback_data="timezone")],
         [InlineKeyboardButton(text="📝 Bio sanagich: " + ("🟢" if u["bio_enabled"] else "⚪️"), callback_data="bio")],
+        [InlineKeyboardButton(text="🔤 Bio shrift", callback_data="biofont")],
         [InlineKeyboardButton(text="🤖 Auto Reply: " + ("🟢" if u.get("auto_reply_enabled") else "⚪️"), callback_data="auto_reply")],
         [InlineKeyboardButton(text="📋 Bio shablonlarini boshqarish", callback_data="bio_templates")],
         [InlineKeyboardButton(text="🔌 Telegram akkauntini uzish", callback_data="logout_confirm")],
@@ -58,5 +58,5 @@ def bio_templates(items=None):
             rows.append([InlineKeyboardButton(text=f"🗑 {label[:35]}", callback_data=f"biodel:{index}")])
     else:
         rows.append([InlineKeyboardButton(text="📋 Mening sanagichlarim", callback_data="biolist")])
-    rows.append([InlineKeyboardButton(text="⬅️ Bosh menyu", callback_data="home")])
+    rows.append([InlineKeyboardButton(text="⬅️ Sozlamalar", callback_data="settings")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
