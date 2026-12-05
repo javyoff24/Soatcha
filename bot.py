@@ -63,7 +63,7 @@ async def main():
     )
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(app_runner=runner, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
+    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "10000")))
     await site.start()
 
     tasks = [
