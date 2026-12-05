@@ -363,22 +363,24 @@ async def finish_connection(m: Message, state: FSMContext, client: TelegramClien
 
 @router.message(Command("logout"))
 async def logout(m: Message):
-    if not owner(m.from_user.id):
-        return
-    row = await get_settings(m.from_user.id)
+    uid = m.from_user.id
+    row = await get_settings(uid)
     if row.get("session"):
-        await userbot.update_profile(m.from_user.id,
+        restored = await userbot.update_profile(
+            uid,
             first_name=row.get("first_name") or "",
             last_name=row.get("last_name") or "",
             about=row.get("original_bio") or "",
         )
-    await userbot.close(m.from_user.id)
-    await clear_session(m.from_user.id)
-    await set_value("clock_enabled", 0, m.from_user.id)
-    await set_value("bio_enabled", 0, m.from_user.id)
-    await set_value("bio_templates", "[]", m.from_user.id)
+        if not restored:
+            return await m.answer("❌ Profilni asl holiga qaytarib bo‘lmadi. Sessiya xavfsizlik uchun saqlab qolindi; keyinroq qayta urinib ko‘ring.")
+    await userbot.close(uid)
+    await clear_session(uid)
+    await set_value("clock_enabled", 0, uid)
+    await set_value("bio_enabled", 0, uid)
+    await set_value("bio_templates", "[]", uid)
     await m.answer("🔒 Ulanish uzildi. Asl ism va bio tiklandi.", reply_markup=ReplyKeyboardRemove())
-    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
+    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, uid == ADMIN_ID))
 
 
 @router.callback_query(F.data == "logout_confirm")
@@ -403,12 +405,14 @@ async def logout_confirmed(c: CallbackQuery):
     uid = c.from_user.id
     row = await get_settings(uid)
     if row.get("session"):
-        await userbot.update_profile(
+        restored = await userbot.update_profile(
             uid,
             first_name=row.get("first_name") or "",
             last_name=row.get("last_name") or "",
             about=row.get("original_bio") or "",
         )
+        if not restored:
+            return await c.answer("Profilni tiklab bo‘lmadi. Sessiya o‘chirilmaydi.", show_alert=True)
     await userbot.close(uid)
     await clear_session(uid)
     await set_value("clock_enabled", 0, uid)
