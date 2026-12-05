@@ -214,9 +214,9 @@ async def code_format_help(m: Message):
     if not owner(m.from_user.id):
         return
     await m.answer(
-        "🔢 <b>Kodni xavfsiz kiritish</b>\\n\\n"
-        "Telegram yuborgan eng oxirgi kodni faqat shu chatdagi raqamli inline tugmalar orqali kiriting.\\n"
-        "Kodni xabar qilib yozmang — Telegram uni avtomatik bekor qilishi mumkin.\\n"
+        "🔢 <b>Kodni xavfsiz kiritish</b>\n\n"
+        "Telegram yuborgan eng oxirgi kodni faqat shu chatdagi raqamli inline tugmalar orqali kiriting.\n"
+        "Kodni xabar qilib yozmang — Telegram uni avtomatik bekor qilishi mumkin.\n"
         "Tasdiqlash uchun <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
