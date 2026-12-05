@@ -16,7 +16,7 @@ from handlers import start, settings, connect, autoreply
 from services.clock import clock_loop
 from services.bio import bio_loop
 from services.userbot import userbot
-from miniapp import setup_miniapp_routes
+from miniapp import setup_miniapp_routes, miniapp_index
 
 logging.basicConfig(
     level=logging.INFO,
@@ -54,13 +54,13 @@ async def main():
     ])
 
     app = web.Application()
-    app.router.add_get("/", health)
-    app.router.add_get("/health", health)
     setup_miniapp_routes(
         app,
         BOT_TOKEN,
         str(Path(__file__).resolve().parent / "webapp" / "index.html"),
     )
+    app.router.add_get("/", miniapp_index)
+    app.router.add_get("/health", health)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "10000")))
