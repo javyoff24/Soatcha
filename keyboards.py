@@ -31,13 +31,20 @@ def choices(items,prefix,selected=None):
     rows.append([InlineKeyboardButton(text="⬅️ Orqaga",callback_data="settings")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
-def bio_templates():
-    return InlineKeyboardMarkup(inline_keyboard=[
+def bio_templates(items=None):
+    rows=[
         [InlineKeyboardButton(text="🌙 Ramazon — avtomatik",callback_data="bioadd:ramadan")],
         [InlineKeyboardButton(text="🎆 Yangi yil — avtomatik",callback_data="bioadd:newyear")],
         [InlineKeyboardButton(text="🎂 Tug‘ilgan kun",callback_data="bioadd:birthday")],
         [InlineKeyboardButton(text="🇺🇿 Mustaqillik kuni",callback_data="bioadd:independence")],
         [InlineKeyboardButton(text="✍️ O‘z shablonim",callback_data="bioadd:custom")],
-        [InlineKeyboardButton(text="📋 Mening sanagichlarim",callback_data="biolist")],
-        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
-    ])
+    ]
+    if items:
+        rows.append([InlineKeyboardButton(text="📋 Mening sanagichlarim",callback_data="biolist")])
+        for index,item in enumerate(items):
+            label=(item.get("template") or "Bio shabloni").replace("{days}","N")
+            rows.append([InlineKeyboardButton(text=f"🗑 {label[:35]}",callback_data=f"biodel:{index}")])
+    else:
+        rows.append([InlineKeyboardButton(text="📋 Mening sanagichlarim",callback_data="biolist")])
+    rows.append([InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
