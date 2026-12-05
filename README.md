@@ -6,7 +6,7 @@ Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘
 
 ## Sozlash
 1. `.env.example` faylini `.env` ga nusxalang.
-2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID` va `DATABASE_URL` qiymatlarini kiriting.
+2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID`, `DATABASE_URL` va Render HTTPS manzilingiz bilan `MINIAPP_URL=https://YOUR-SERVICE.onrender.com/app` qiymatini kiriting.
 3. Fernet kaliti yarating: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
 4. `ENCRYPTION_KEY` ga yaratilgan kalitni kiriting.
 5. `pip install -r requirements.txt`
@@ -25,6 +25,9 @@ Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zin
 - Bio shablonlari: Ramazon, Yangi yil, tug‘ilgan kun, Mustaqillik kuni va maxsus sana.
 - Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida; shablonlarni alohida o‘chirish mumkin.
 - Admin: `/admin` statistik panel, `/adminusers` foydalanuvchilar ro‘yxati.
+
+## Telegram Mini App
+Render servisining HTTPS manzilini `MINIAPP_URL` ga `/app` yo‘li bilan kiriting (masalan, `https://your-service.onrender.com/app`). Bot menyusida **Soatcha Mini App** tugmasi paydo bo‘ladi. Mini App faqat Telegram ichidan ochiladi va har bir API so‘rovida Telegram `initData` imzosi serverda tekshiriladi. Mini App orqali profil soati va Auto Reply sozlamalarini boshqarish mumkin.
 
 ## Render
 Build: `pip install -r requirements.txt`; Start: `python bot.py`. Bitta instance ishlating: schedulerlar takrorlanmasligi kerak. Render Free fayl tizimi doimiy emas, shu sababli SQLite ishlatilmaydi — foydalanuvchi sessionlari Supabase PostgreSQL’da saqlanadi. Render va Supabase Free tariflarida uyqu/vaqtinchalik pauza bo‘lishi mumkin; muntazam uptime ping faqat web servisni uyg‘oq tutishga yordam beradi, Supabase Free loyihasining pauza siyosatini bekor qilmaydi.

@@ -29,14 +29,13 @@ DEFAULTS = {
 }
 ALLOWED = set(DEFAULTS)
 
+
 async def init_db():
     global _pool
     if _pool is not None:
         return
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL Supabase PostgreSQL ulanish manzili sozlanmagan")
-    # Render Free is IPv4-only. Use Supabase's IPv4-compatible Supavisor
-    # session-mode connection string (port 5432).
     _pool = await asyncpg.create_pool(
         DATABASE_URL,
         min_size=1,
@@ -97,22 +96,26 @@ async def init_db():
             on public.users (bio_enabled) where bio_enabled = true
         """)
 
+
 async def close_db():
     global _pool
     if _pool is not None:
         await _pool.close()
         _pool = None
 
+
 def _db():
     if _pool is None:
         raise RuntimeError("Database pool hali ishga tushmagan")
     return _pool
+
 
 async def ensure_user(user_id):
     await _db().execute(
         "insert into public.users (telegram_id) values ($1) on conflict (telegram_id) do nothing",
         int(user_id),
     )
+
 
 async def get_settings(user_id):
     await ensure_user(user_id)
@@ -125,9 +128,6 @@ async def get_settings(user_id):
         int(user_id),
     )
     data = dict(row)
-    # asyncpg may return JSONB as a JSON string when using its default codec.
-    # Decode it exactly once (and tolerate older double-encoded rows), then
-    # preserve the handlers' expected JSON-string interface.
     templates = data.get("bio_templates") or []
     while isinstance(templates, str):
         try:
@@ -135,9 +135,7 @@ async def get_settings(user_id):
         except (TypeError, ValueError):
             templates = []
             break
-    if not isinstance(templates, list):
-        templates = []
-    data["bio_templates"] = json.dumps(templates, ensure_ascii=False)
+    data["bio_templates"] = json.dumps(templates if isinstance(templates, list) else [], ensure_ascii=False)
     for key in ("auto_reply_exceptions", "auto_reply_rules"):
         value = data.get(key) or []
         while isinstance(value, str):
@@ -148,6 +146,7 @@ async def get_settings(user_id):
                 break
         data[key] = json.dumps(value if isinstance(value, list) else [], ensure_ascii=False)
     return data
+
 
 async def set_value(key, value, user_id):
     if key not in ALLOWED:
@@ -160,7 +159,6 @@ async def set_value(key, value, user_id):
     if key in ("bio_templates", "auto_reply_exceptions", "auto_reply_rules"):
         value = json.loads(value) if isinstance(value, str) else value
         value = json.dumps(value, ensure_ascii=False)
-    if key in ("bio_templates", "auto_reply_exceptions", "auto_reply_rules"):
         await _db().execute(
             f"update public.users set {key}=$1::jsonb, updated_at=now() where telegram_id=$2",
             value, int(user_id),
@@ -171,6 +169,7 @@ async def set_value(key, value, user_id):
             value, int(user_id),
         )
 
+
 async def list_users():
     rows = await _db().fetch("""
         select telegram_id as user_id, clock_enabled, bio_enabled,
@@ -179,15 +178,18 @@ async def list_users():
     """)
     return [dict(row) for row in rows]
 
+
 async def save_session(value, user_id):
     encrypted = _cipher.encrypt(value.encode())
     await set_value("session", encrypted, user_id)
+
 
 def decrypt_session(value):
     if not value:
         return None
     raw = value.encode("ascii") if isinstance(value, str) else bytes(value)
     return _cipher.decrypt(raw).decode()
+
 
 async def clear_session(user_id):
     await set_value("session", None, user_id)
@@ -199,6 +201,21 @@ async def get_auto_reply_log(owner_id, sender_id):
         int(owner_id), int(sender_id),
     )
 
+
+async def claim_auto_reply_slot(owner_id, sender_id, cooldown_hours):
+    """Atomically reserve a sender's cooldown slot across concurrent handlers."""
+    row = await _db().fetchrow("""
+        insert into public.auto_reply_logs (owner_id, sender_id, last_sent_at, reply_count)
+        values ($1, $2, now(), 0)
+        on conflict (owner_id, sender_id) do update
+        set last_sent_at = now()
+        where $3 = 0
+           or public.auto_reply_logs.last_sent_at <= now() - make_interval(hours => $3)
+        returning sender_id
+    """, int(owner_id), int(sender_id), int(cooldown_hours))
+    return row is not None
+
+
 async def record_auto_reply(owner_id, sender_id):
     await _db().execute("""
         insert into public.auto_reply_logs (owner_id, sender_id, last_sent_at, reply_count)
@@ -207,9 +224,10 @@ async def record_auto_reply(owner_id, sender_id):
         set last_sent_at=now(), reply_count=public.auto_reply_logs.reply_count+1
     """, int(owner_id), int(sender_id))
 
+
 async def auto_reply_stats(owner_id):
     row = await _db().fetchrow(
-        "select coalesce(sum(reply_count),0) as total, count(*) as people "
+        "select coalesce(sum(reply_count),0) as total, count(*) filter (where reply_count > 0) as people "
         "from public.auto_reply_logs where owner_id=$1",
         int(owner_id),
     )

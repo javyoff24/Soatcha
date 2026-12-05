@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8"><title>Soatcha</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/webapp/assets/app.css"></head>
+<body><main>
+<div id="loading" class="loader">Soatcha yuklanmoqda…</div>
+<div id="app" class="hidden">
+<header class="top"><div class="brand"><div class="logo">S</div><div><h1>Soatcha</h1><p>Akkaunt boshqaruvi</p></div></div><div id="avatar" class="avatar">S</div></header>
+<section class="hero"><div class="eyebrow">BOSHQARUV PANELI</div><h2 id="greeting">Xush kelibsiz!</h2><p>Sozlamalaringizni bitta joydan oson boshqaring.</p><div class="status"><span class="dot"></span><span id="connection">Holat tekshirilmoqda</span></div></section>
+<div id="error" class="error hidden"></div>
+<div id="connect-card" class="card hidden"><div class="item-title">Telegram akkaunti ulanmagan</div><div class="desc">Avval akkauntingizni bot orqali xavfsiz ulang. Keyin barcha sozlamalar shu yerda ochiladi.</div><button class="btn" id="connect-btn">Botga qaytish va akkauntni ulash</button></div>
+<div id="settings">
+<div class="section-title">Asosiy sozlamalar</div>
+<section class="card"><div class="row"><div><div class="item-title">Profil ismida soat</div><div class="desc">Ismingizga joriy vaqtni qo‘shadi</div></div><button class="switch" id="clock-switch" aria-label="Soatni yoqish"></button></div>
+<div class="field"><label>Vaqt mintaqasi</label><select id="timezone"><option value="Asia/Tashkent">Toshkent (UTC+5)</option><option value="Europe/Istanbul">Istanbul</option><option value="Europe/Moscow">Moskva</option><option value="Asia/Dubai">Dubay</option><option value="Europe/London">London</option></select></div></section>
+<div class="section-title">Auto Reply</div>
+<section class="card"><div class="row"><div><div class="item-title">Avtomatik javob</div><div class="desc">Shaxsiy xabarlarga avtomatik javob yuborish</div></div><button class="switch" id="ar-switch" aria-label="Auto Reply"></button></div>
+<div class="tabs"><button class="tab active" data-mode="both">Ikkalasi</button><button class="tab" data-mode="manual">Qo‘lda</button><button class="tab" data-mode="schedule">Jadval</button></div>
+<div class="row"><div><div class="item-title">Hozir bandman</div><div class="desc">Qo‘lda bandlik holatini yoqish</div></div><button class="switch" id="away-switch"></button></div>
+<div class="field"><label>Avtomatik javob matni</label><textarea id="reply" maxlength="4000" placeholder="Masalan: Salom! Hozir bandman, keyinroq yozaman."></textarea></div>
+<div class="two"><div class="field"><label>Boshlanish vaqti</label><input type="time" id="start" value="22:00"></div><div class="field"><label>Tugash vaqti</label><input type="time" id="end" value="08:00"></div></div>
+<div class="field"><label>Bir odamga qayta javob berish</label><select id="cooldown"><option value="0">Har bir xabarga</option><option value="1">1 soatda</option><option value="3">3 soatda</option><option value="6">6 soatda</option><option value="12">12 soatda</option><option value="24">24 soatda</option><option value="48">48 soatda</option></select></div>
+<div class="row" style="margin-top:15px"><div><div class="item-title">Kontaktlarga javob bermaslik</div><div class="desc">Saqlangan kontaktlarni chetlab o‘tadi</div></div><button class="switch" id="contacts-switch"></button></div>
+<div class="field"><label>Istisnolar (ID yoki @username, vergul bilan)</label><input id="exceptions" placeholder="12345678, @username"></div>
+<div class="field"><label>Kalit so‘zli javoblar</label><textarea id="rules" placeholder="salom => Va alaykum assalom!&#10;narx => Narxlarni hozir yuboraman"></textarea><div class="hint">Har qator: kalit so‘z => javob. Bir nechta kalit so‘zni vergul bilan ajrating.</div></div>
+<button class="btn" id="save">O‘zgarishlarni saqlash</button>
+<div class="notice">Auto Reply faqat shaxsiy chatlarda ishlaydi. Telegram cheklovlariga rioya qilish uchun yuborish oralig‘i va istisnolarni sozlang.</div></section>
+<div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Telegram login kodi yoki 2FA parolingiz Mini App orqali so‘ralmaydi. Ularni hech kimga yubormang.</div></section>
+</div><div class="footer">Soatcha · Oddiy va qulay boshqaruv</div>
+</div></main><div id="toast" class="toast hidden"></div>
+<script src="/webapp/assets/app.js" defer></script></body></html>

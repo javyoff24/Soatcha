@@ -8,6 +8,7 @@ API_HASH = os.getenv("API_HASH", "").strip()
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY", "").strip()
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+MINIAPP_URL = os.getenv("MINIAPP_URL", "").strip()
 
 if not all([BOT_TOKEN, API_ID, API_HASH, ENCRYPTION_KEY, ADMIN_ID]):
     raise RuntimeError("BOT_TOKEN, API_ID, API_HASH, ENCRYPTION_KEY va ADMIN_ID .env da kiritilishi shart")
