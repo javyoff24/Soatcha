@@ -5,6 +5,7 @@ import logging
 import re
 import time
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import parse_qsl
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -188,6 +189,8 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     app["bot_token"] = bot_token
     app["miniapp_path"] = miniapp_path
     app.middlewares.append(miniapp_auth_middleware)
+    assets_dir = Path(miniapp_path).resolve().parent / "assets"
+    app.router.add_static("/webapp/assets/", str(assets_dir), show_index=False)
     app.router.add_get("/app", miniapp_index)
     app.router.add_get("/api/miniapp", miniapp_settings)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
