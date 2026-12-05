@@ -379,3 +379,43 @@ async def logout(m: Message):
     await set_value("bio_templates", "[]", m.from_user.id)
     await m.answer("🔒 Ulanish uzildi. Asl ism va bio tiklandi.", reply_markup=ReplyKeyboardRemove())
     await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
+
+
+@router.callback_query(F.data == "logout_confirm")
+async def logout_confirm(c: CallbackQuery):
+    row = await get_settings(c.from_user.id)
+    if not row.get("session"):
+        await c.answer("Ulangan akkaunt topilmadi.", show_alert=True)
+        return
+    markup = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Ha, akkauntni uzish", callback_data="logout_yes")],
+        [InlineKeyboardButton(text="⬅️ Bekor qilish", callback_data="settings")],
+    ])
+    await c.message.edit_text(
+        "⚠️ <b>Telegram akkauntini uzmoqchimisiz?</b>\n\n"
+        "Asl ism va bio tiklanadi, soat va bio sanagichlari to‘xtaydi.",
+        reply_markup=markup,
+    )
+    await c.answer()
+
+@router.callback_query(F.data == "logout_yes")
+async def logout_confirmed(c: CallbackQuery):
+    uid = c.from_user.id
+    row = await get_settings(uid)
+    if row.get("session"):
+        await userbot.update_profile(
+            uid,
+            first_name=row.get("first_name") or "",
+            last_name=row.get("last_name") or "",
+            about=row.get("original_bio") or "",
+        )
+    await userbot.close(uid)
+    await clear_session(uid)
+    await set_value("clock_enabled", 0, uid)
+    await set_value("bio_enabled", 0, uid)
+    await set_value("bio_templates", "[]", uid)
+    await c.message.edit_text(
+        "🔒 <b>Telegram akkaunti uzildi.</b> Asl ism va bio tiklandi.",
+        reply_markup=main_menu(False, uid == ADMIN_ID),
+    )
+    await c.answer("Akkaunt uzildi")
