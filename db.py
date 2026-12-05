@@ -10,6 +10,7 @@ DEFAULTS = {
     "first_name": "",
     "last_name": "",
     "original_bio": "",
+    "bio_text": "",
     "clock_enabled": False,
     "separator": "|",
     "font_name": "plain",
@@ -53,6 +54,7 @@ async def init_db():
                 first_name text not null default '',
                 last_name text not null default '',
                 original_bio text not null default '',
+                bio_text text not null default '',
                 clock_enabled boolean not null default false,
                 separator text not null default '|',
                 font_name text not null default 'plain',
@@ -65,6 +67,7 @@ async def init_db():
         """)
         await conn.execute("""
             alter table public.users
+            add column if not exists bio_text text not null default '',
             add column if not exists auto_reply_enabled boolean not null default false,
             add column if not exists auto_reply_mode text not null default 'both',
             add column if not exists auto_reply_away boolean not null default false,
@@ -120,7 +123,7 @@ async def ensure_user(user_id):
 async def get_settings(user_id):
     await ensure_user(user_id)
     row = await _db().fetchrow(
-        "select telegram_id as user_id, session, first_name, last_name, original_bio, "
+        "select telegram_id as user_id, session, first_name, last_name, original_bio, bio_text, "
         "clock_enabled, separator, font_name, timezone, bio_enabled, bio_templates, "
         "auto_reply_enabled, auto_reply_mode, auto_reply_away, auto_reply_message, auto_reply_start, auto_reply_end, "
         "auto_reply_cooldown_hours, auto_reply_ignore_contacts, auto_reply_exceptions, auto_reply_rules, "
