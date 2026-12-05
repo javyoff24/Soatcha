@@ -15,7 +15,7 @@ def _inside_schedule(now, start_text, end_text):
         return False
     current = now.time().replace(tzinfo=None)
     if start == end:
-        return True
+        return False
     if start < end:
         return start <= current < end
     return current >= start or current < end
