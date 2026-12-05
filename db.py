@@ -1,72 +1,137 @@
-import aiosqlite
+import json
+import asyncpg
 from cryptography.fernet import Fernet
-from config import DB_PATH, ENCRYPTION_KEY, ADMIN_ID
+from config import DATABASE_URL, ENCRYPTION_KEY
 
 _cipher = Fernet(ENCRYPTION_KEY.encode())
+_pool = None
 DEFAULTS = {
-    "session": None, "first_name": "", "last_name": "", "original_bio": "",
-    "clock_enabled": 0, "separator": "|", "font_name": "plain",
-    "timezone": "Asia/Tashkent", "bio_enabled": 0, "bio_templates": "[]",
+    "session": None,
+    "first_name": "",
+    "last_name": "",
+    "original_bio": "",
+    "clock_enabled": False,
+    "separator": "|",
+    "font_name": "plain",
+    "timezone": "Asia/Tashkent",
+    "bio_enabled": False,
+    "bio_templates": "[]",
 }
+ALLOWED = set(DEFAULTS)
 
 async def init_db():
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("""CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY, session BLOB, first_name TEXT DEFAULT '',
-            last_name TEXT DEFAULT '', original_bio TEXT DEFAULT '',
-            clock_enabled INTEGER DEFAULT 0, separator TEXT DEFAULT '|',
-            font_name TEXT DEFAULT 'plain', timezone TEXT DEFAULT 'Asia/Tashkent',
-            bio_enabled INTEGER DEFAULT 0, bio_templates TEXT DEFAULT '[]',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )""")
-        # One-time, non-destructive migration: keep the existing owner's encrypted session.
-        cur = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'")
-        if await cur.fetchone():
-            cur = await db.execute("SELECT * FROM settings WHERE id=1")
-            old = await cur.fetchone()
-            if old:
-                cols = [x[1] for x in await (await db.execute("PRAGMA table_info(settings)")).fetchall()]
-                data = dict(zip(cols, old))
-                keys = list(DEFAULTS)
-                vals = [data.get(k, DEFAULTS[k]) for k in keys]
-                await db.execute(
-                    "INSERT OR IGNORE INTO users(user_id," + ",".join(keys) + ") VALUES(" +
-                    ",".join("?" for _ in range(len(keys)+1)) + ")",
-                    [ADMIN_ID] + vals
-                )
-        await db.commit()
+    global _pool
+    if _pool is not None:
+        return
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL Supabase PostgreSQL ulanish manzili sozlanmagan")
+    # Render Free is IPv4-only. Use Supabase's IPv4-compatible Supavisor
+    # session-mode connection string (port 5432).
+    _pool = await asyncpg.create_pool(
+        DATABASE_URL,
+        min_size=1,
+        max_size=3,
+        command_timeout=20,
+        statement_cache_size=0,
+        server_settings={"application_name": "soatcha-bot"},
+    )
+    async with _pool.acquire() as conn:
+        await conn.execute("""
+            create table if not exists public.users (
+                telegram_id bigint primary key,
+                session text,
+                first_name text not null default '',
+                last_name text not null default '',
+                original_bio text not null default '',
+                clock_enabled boolean not null default false,
+                separator text not null default '|',
+                font_name text not null default 'plain',
+                timezone text not null default 'Asia/Tashkent',
+                bio_enabled boolean not null default false,
+                bio_templates jsonb not null default '[]'::jsonb,
+                created_at timestamptz not null default now(),
+                updated_at timestamptz not null default now()
+            )
+        """)
+        await conn.execute("alter table public.users enable row level security")
+        await conn.execute("""
+            create index if not exists users_clock_enabled_idx
+            on public.users (clock_enabled) where clock_enabled = true
+        """)
+        await conn.execute("""
+            create index if not exists users_bio_enabled_idx
+            on public.users (bio_enabled) where bio_enabled = true
+        """)
+
+async def close_db():
+    global _pool
+    if _pool is not None:
+        await _pool.close()
+        _pool = None
+
+def _db():
+    if _pool is None:
+        raise RuntimeError("Database pool hali ishga tushmagan")
+    return _pool
 
 async def ensure_user(user_id):
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("INSERT OR IGNORE INTO users(user_id) VALUES(?)", (int(user_id),))
-        await db.commit()
+    await _db().execute(
+        "insert into public.users (telegram_id) values ($1) on conflict (telegram_id) do nothing",
+        int(user_id),
+    )
 
-async def get_settings(user_id=ADMIN_ID):
+async def get_settings(user_id):
     await ensure_user(user_id)
-    async with aiosqlite.connect(DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cur = await db.execute("SELECT * FROM users WHERE user_id=?", (int(user_id),))
-        return dict(await cur.fetchone())
+    row = await _db().fetchrow(
+        "select telegram_id as user_id, session, first_name, last_name, original_bio, "
+        "clock_enabled, separator, font_name, timezone, bio_enabled, bio_templates, "
+        "created_at, updated_at from public.users where telegram_id=$1",
+        int(user_id),
+    )
+    data = dict(row)
+    # Keep the handlers' existing JSON-string interface while storing JSONB in Postgres.
+    data["bio_templates"] = json.dumps(data["bio_templates"] or [], ensure_ascii=False)
+    return data
 
-async def set_value(key, value, user_id=ADMIN_ID):
-    if key not in DEFAULTS:
+async def set_value(key, value, user_id):
+    if key not in ALLOWED:
         raise ValueError("Invalid setting")
     await ensure_user(user_id)
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(f"UPDATE users SET {key}=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?", (value, int(user_id)))
-        await db.commit()
+    if key == "session" and isinstance(value, (bytes, bytearray)):
+        value = bytes(value).decode("ascii")
+    if key in ("clock_enabled", "bio_enabled"):
+        value = bool(value)
+    if key == "bio_templates":
+        value = json.loads(value) if isinstance(value, str) else value
+        value = json.dumps(value, ensure_ascii=False)
+    if key == "bio_templates":
+        await _db().execute(
+            "update public.users set bio_templates=$1::jsonb, updated_at=now() where telegram_id=$2",
+            value, int(user_id),
+        )
+    else:
+        await _db().execute(
+            f"update public.users set {key}=$1, updated_at=now() where telegram_id=$2",
+            value, int(user_id),
+        )
 
 async def list_users():
-    async with aiosqlite.connect(DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cur = await db.execute("SELECT user_id, clock_enabled, bio_enabled, created_at, updated_at, CASE WHEN session IS NULL THEN 0 ELSE 1 END AS connected FROM users ORDER BY created_at DESC")
-        return [dict(x) for x in await cur.fetchall()]
+    rows = await _db().fetch("""
+        select telegram_id as user_id, clock_enabled, bio_enabled,
+               created_at, updated_at, (session is not null) as connected
+        from public.users order by created_at desc
+    """)
+    return [dict(row) for row in rows]
 
-async def save_session(value, user_id=ADMIN_ID):
-    await set_value("session", _cipher.encrypt(value.encode()), user_id)
+async def save_session(value, user_id):
+    encrypted = _cipher.encrypt(value.encode())
+    await set_value("session", encrypted, user_id)
 
 def decrypt_session(value):
-    return _cipher.decrypt(bytes(value)).decode() if value else None
+    if not value:
+        return None
+    raw = value.encode("ascii") if isinstance(value, str) else bytes(value)
+    return _cipher.decrypt(raw).decode()
 
-async def clear_session(user_id=ADMIN_ID):
+async def clear_session(user_id):
     await set_value("session", None, user_id)
