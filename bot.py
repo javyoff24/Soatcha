@@ -42,9 +42,6 @@ async def main():
     await bot.set_my_commands([
         BotCommand(command="start", description="Bosh menyu"),
         BotCommand(command="settings", description="Sozlamalar"),
-        BotCommand(command="bioadd", description="Bio sanagich qo‘shish"),
-        BotCommand(command="biolist", description="Bio sanagichlar"),
-        BotCommand(command="bioclear", description="Bio sanagichlarni tozalash"),
         BotCommand(command="autoreply", description="Auto Reply sozlamalari"),
         BotCommand(command="logout", description="Ulanishni uzish"),
         BotCommand(command="resend", description="Yangi tasdiqlash kodi so‘rash"),
