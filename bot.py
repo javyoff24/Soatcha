@@ -45,6 +45,8 @@ async def main():
         BotCommand(command="logout", description="Ulanishni uzish"),
         BotCommand(command="resend", description="Yangi tasdiqlash kodi so‘rash"),
         BotCommand(command="format", description="Kodni qanday kiritish"),
+        BotCommand(command="admin", description="Admin panel (faqat admin)"),
+        BotCommand(command="adminusers", description="Foydalanuvchilar (faqat admin)"),
     ])
 
     app = web.Application()
