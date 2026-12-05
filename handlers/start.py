@@ -90,3 +90,11 @@ async def admin_users(m:Message):
         status="🟢 ulangan" if item["connected"] else "⚪️ ulanmagan"
         lines.append(f"• <code>{item['user_id']}</code> — {status}")
     await m.answer("👥 <b>Foydalanuvchilar</b>\n\n"+"\n".join(lines))
+
+@router.message(Command("autoreply"))
+async def auto_reply_command(m: Message):
+    row = await get_settings(m.from_user.id)
+    if not row.get("session"):
+        return await m.answer("Avval Telegram akkauntingizni ulang.")
+    from handlers.autoreply import auto_reply_menu
+    await m.answer("🤖 <b>Auto Reply</b>", reply_markup=auto_reply_menu(row))

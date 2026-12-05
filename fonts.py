@@ -1,4 +1,30 @@
-FONTS={'plain':('Oddiy','12:34','0123456789'),'double':('Qalin','𝟏𝟐:𝟑𝟒','𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡'),'circled':('Doirali','①②:③④','⓪①②③④⑤⑥⑦⑧⑨'),'sans':('Sans qalin','𝟭𝟮:𝟯𝟰','𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵'),'super':('Yuqori indeks','¹²:³⁴','⁰¹²³⁴⁵⁶⁷⁸⁹')}
-def format_digits(value,font):
-    table=FONTS.get(font,FONTS['plain'])[2]
-    return ''.join(table[int(c)] if c.isdigit() else c for c in value)
+FONTS = {
+    "plain": ("Oddiy", "12:34", "0123456789"),
+    "double": ("Matematik qalin", "𝟏𝟐:𝟑𝟒", "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"),
+    "circled": ("Doirali", "①②:③④", "⓪①②③④⑤⑥⑦⑧⑨"),
+    "sans": ("Sans qalin", "𝟭𝟮:𝟯𝟰", "𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"),
+    "super": ("Yuqori indeks", "¹²:³⁴", "⁰¹²³⁴⁵⁶⁷⁸⁹"),
+    "sans_regular": ("Sans oddiy", "𝟣𝟤:𝟥𝟦", "𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫"),
+    "mono": ("Monospace", "𝟷𝟸:𝟹𝟺", "𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"),
+    "sub": ("Quyi indeks", "₁₂:₃₄", "₀₁₂₃₄₅₆₇₈₉"),
+    "full": ("Keng belgili", "１２:３４", "０１２３４５６７８９"),
+    "negative": ("Qora doira", "❶❷:❸❹", "⓿❶❷❸❹❺❻❼❽❾"),
+    "parentheses": ("Qavsli", "⑴⑵:⑶⑷", "⓪⑴⑵⑶⑷⑸⑹⑺⑻⑼"),
+    "double_circle": ("Ikki doira", "⓵⓶:⓷⓸", "⓿⓵⓶⓷⓸⓹⓺⓻⓼⓽"),
+    "outline": ("Kontur", "𝟙𝟚:𝟛𝟜", "𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"),
+    "arabic_indic": ("Arab raqamlari", "١٢:٣٤", "٠١٢٣٤٥٦٧٨٩"),
+    "persian": ("Fors raqamlari", "۱۲:۳۴", "۰۱۲۳۴۵۶۷۸۹"),
+    "bengali": ("Bengal raqamlari", "১২:৩৪", "০১২৩৪৫৬৭৮৯"),
+    "devanagari": ("Devanagari", "१२:३४", "०१२३४५६७८९"),
+    "thai": ("Tay raqamlari", "๑๒:๓๔", "๐๑๒๓๔๕๖๗๘๙"),
+    "myanmar": ("Myanma raqamlari", "၁၂:၃၄", "၀၁၂၃၄၅၆၇၈၉"),
+    "khmer": ("Khmer raqamlari", "១២:៣៤", "០១២៣៤៥៦៧៨៩"),
+    "lao": ("Lao raqamlari", "໑໒:໓໔", "໐໑໒໓໔໕໖໗໘໙"),
+    "tibetan": ("Tibet raqamlari", "༡༢:༣༤", "༠༡༢༣༤༥༦༧༨༩"),
+    "alt_circle": ("Doirali 2", "⓵⓶:⓷⓸", "⓿⓵⓶⓷⓸⓹⓺⓻⓼⓽"),
+    "bold_circle": ("Belgilangan", "❶❷:❸❹", "⓿❶❷❸❹❺❻❼❽❾"),
+    "roman": ("Rim uslubi", "ⅠⅡ:ⅢⅣ", "０ⅠⅡⅢⅣⅤⅥⅦⅧⅨ"),
+}
+def format_digits(value, font):
+    table = FONTS.get(font, FONTS["plain"])[2]
+    return "".join(table[int(c)] if c.isdigit() else c for c in value)
