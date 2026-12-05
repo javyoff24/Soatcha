@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import json
@@ -10,6 +11,7 @@ from urllib.parse import parse_qsl
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from aiohttp import web
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from db import get_settings, set_value
 
@@ -38,26 +40,54 @@ def validate_init_data(init_data: str, bot_token: str):
         log.warning("Mini App initData malformed; length=%s", len(init_data))
         raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram tasdiqlash ma’lumoti noto‘g‘ri. Mini App’ni bot tugmasidan qayta oching."}), content_type="application/json")
 
+    # First validate the bot-authenticated HMAC format. Telegram's HMAC check
+    # includes every field except "hash", including "signature" when present.
     secret_key = hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
-    # Current Telegram format includes all fields except hash. Some older clients
-    # have been observed sending signature separately; accept that canonical variant too.
-    candidates = [values]
-    if "signature" in values:
-        candidates.append({key: value for key, value in values.items() if key != "signature"})
+    data_check_string = "\n".join(
+        f"{key}={value}" for key, value in sorted(values.items())
+    )
+    expected_hash = hmac.new(
+        secret_key, data_check_string.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    valid = hmac.compare_digest(expected_hash, received_hash)
 
-    valid = False
-    for check_values in candidates:
-        data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(check_values.items()))
-        expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(expected_hash, received_hash):
+    # Some Telegram-compatible clients provide the official third-party
+    # Ed25519 signature. Verify it against Telegram's production public key
+    # and this bot's numeric ID; never trust initDataUnsafe or skip validation.
+    if not valid and values.get("signature"):
+        try:
+            bot_id = bot_token.split(":", 1)[0]
+            if not bot_id.isdigit():
+                raise ValueError("invalid bot id in token")
+            signed_fields = {
+                key: value for key, value in values.items()
+                if key not in ("hash", "signature")
+            }
+            signed_data = (
+                f"{bot_id}:WebAppData\\n"
+                + "\\n".join(
+                    f"{key}={value}" for key, value in sorted(signed_fields.items())
+                )
+            )
+            signature_text = values["signature"]
+            signature_bytes = base64.urlsafe_b64decode(
+                signature_text + "=" * (-len(signature_text) % 4)
+            )
+            public_key = Ed25519PublicKey.from_public_bytes(
+                bytes.fromhex("e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d")
+            )
+            public_key.verify(signature_bytes, signed_data.encode("utf-8"))
             valid = True
-            break
+            log.info("Mini App initData verified with Telegram Ed25519 signature")
+        except Exception as exc:
+            log.warning("Mini App Ed25519 validation failed: %s", type(exc).__name__)
+
     if not valid:
         log.warning(
-            "Mini App initData hash mismatch; fields=%s signature_present=%s auth_date=%s",
+            "Mini App initData signature mismatch; fields=%s signature_present=%s auth_date=%s",
             ",".join(sorted(values.keys())), "signature" in values, auth_date,
         )
-        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram imzosi tasdiqlanmadi. Bot tokeni yoki Mini App manbasini tekshirish kerak."}), content_type="application/json")
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram imzosi tasdiqlanmadi. Botni Telegram ichidan qayta oching va bot tokeni sozlamasini tekshiring."}), content_type="application/json")
 
     now = int(time.time())
     if auth_date > now + 60 or now - auth_date > 86400:
