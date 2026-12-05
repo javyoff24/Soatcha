@@ -6,7 +6,7 @@ Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘
 
 ## Sozlash
 1. `.env.example` faylini `.env` ga nusxalang.
-2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID` va `DATABASE_URL` qiymatlarini kiriting.
+2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID`, `DATABASE_URL` va Render HTTPS manzilingiz bilan `MINIAPP_URL=https://YOUR-SERVICE.onrender.com/app` qiymatini kiriting.
 3. Fernet kaliti yarating: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
 4. `ENCRYPTION_KEY` ga yaratilgan kalitni kiriting.
 5. `pip install -r requirements.txt`
