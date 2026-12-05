@@ -64,8 +64,8 @@ def validate_init_data(init_data: str, bot_token: str):
                 if key not in ("hash", "signature")
             }
             signed_data = (
-                f"{bot_id}:WebAppData\\n"
-                + "\\n".join(
+                f"{bot_id}:WebAppData\n"
+                + "\n".join(
                     f"{key}={value}" for key, value in sorted(signed_fields.items())
                 )
             )
