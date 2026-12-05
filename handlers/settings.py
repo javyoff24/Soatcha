@@ -9,6 +9,7 @@ from aiogram.types import Message, CallbackQuery
 from db import get_settings, set_value
 from keyboards import settings_menu, choices, bio_templates
 from fonts import FONTS
+from bio_fonts import BIO_FONTS, apply_bio_font
 from services.userbot import userbot
 from services.bio import refresh_bio
 
@@ -88,6 +89,33 @@ async def timezone_set(c:CallbackQuery):
     if row["clock_enabled"]: await userbot.update_clock(uid,datetime.now(ZoneInfo(zone)).strftime("%H:%M"))
     await show(c); await c.answer("Vaqt mintaqasi saqlandi")
 
+@router.callback_query(F.data=="biofont")
+async def bio_font_menu(c:CallbackQuery):
+    row=await get_settings(c.from_user.id)
+    options=[(label,key) for key,label in BIO_FONTS.items()]
+    await c.message.edit_text("🔤 <b>Bio shriftini tanlang</b>\nTanlangan shrift avtomatik va qo‘lda yozilgan bio matniga qo‘llanadi:",reply_markup=choices(options,"biofont",row.get("bio_font","plain")))
+    await c.answer()
+
+@router.callback_query(F.data.startswith("biofont:"))
+async def bio_font_set(c:CallbackQuery):
+    uid=c.from_user.id
+    font=c.data.split(":",1)[1]
+    if font not in BIO_FONTS:
+        return await c.answer("Shrift topilmadi",show_alert=True)
+    row=await get_settings(uid)
+    await set_value("bio_font",font,uid)
+    if row.get("bio_enabled"):
+        if not await refresh_bio(uid):
+            await set_value("bio_font",row.get("bio_font") or "plain",uid)
+            return await c.answer("Bio shriftini yangilab bo‘lmadi",show_alert=True)
+    elif row.get("bio_text"):
+        styled=apply_bio_font(row["bio_text"],font)
+        if not await userbot.update_profile(uid,about=styled[:70]):
+            await set_value("bio_font",row.get("bio_font") or "plain",uid)
+            return await c.answer("Bio shriftini saqlab bo‘lmadi",show_alert=True)
+    await show(c)
+    await c.answer("Bio shrift saqlandi")
+
 @router.callback_query(F.data=="bio")
 async def bio_toggle(c:CallbackQuery):
     uid=c.from_user.id
@@ -117,7 +145,7 @@ async def bio_add(c:CallbackQuery,state:FSMContext):
     uid=c.from_user.id; kind=c.data.split(":",1)[1]
     row=await get_settings(uid)
     if not row.get("session"): return await c.answer("Avval Telegram akkauntini ulang",show_alert=True)
-    if kind=="custom":
+    if len(json.loads(row["bio_templates"] or "[]")) >= 5:\n        return await c.answer("Ko‘pi bilan 5 ta bio shablon qo‘shish mumkin.",show_alert=True)\n    if kind=="custom":
         await state.set_state(Bio.template)
         await c.message.answer("Shablon va sanani yuboring:\n<code>🎂 Tug‘ilgan kunimgacha {days} kun qoldi | 2027-05-10</code>")
     elif kind=="birthday":
