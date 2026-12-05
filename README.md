@@ -13,7 +13,7 @@ Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘
 6. `python bot.py`
 
 ## Supabase PostgreSQL
-Supabase loyihasida **Connect → Session pooler** orqali connection string oling. Render Free IPv4 bilan ishlashi uchun Session Pooler manzilidan foydalaning (odatda port `5432`). `DATABASE_URL` qiymatini Render Environment Variables ichiga maxfiy qiymat sifatida kiriting. Parolni GitHub repository yoki chatga joylamang.
+Supabase loyihasida **Connect → Session pooler** orqali connection string oling. Render Free IPv4 bilan ishlashi uchun Session Pooler manzilidan foydalaning (odatda port `5432`). Bot PostgreSQL ulanishida SSL talab qiladi. `DATABASE_URL` qiymatini Render Environment Variables ichiga maxfiy qiymat sifatida kiriting. Parolni GitHub repository yoki chatga joylamang.
 
 ## Telegram akkauntini ulash
 Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zingizning telefon raqamingizni contact orqali ulashing. Login kodi faqat botdagi raqamli inline tugmalar orqali kiritiladi; kodni chatga yozmang. Zarur bo‘lsa 2FA parolini kiriting. Session alohida shifrlanib saqlanadi. Hech kimga kod yoki 2FA parolingizni bermang.
