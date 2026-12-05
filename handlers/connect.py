@@ -19,7 +19,7 @@ from telethon.errors import (
 )
 from telethon.tl.functions.users import GetFullUserRequest
 
-from config import ADMIN_ID, API_ID, API_HASH
+from config import API_ID, API_HASH, ADMIN_ID
 from db import clear_session, save_session, set_value, get_settings
 from services.userbot import userbot
 from keyboards import main_menu
@@ -34,7 +34,7 @@ class Connect(StatesGroup):
     password = State()
 
 def owner(uid):
-    return uid == ADMIN_ID
+    return True
 
 def phone_keyboard():
     return ReplyKeyboardMarkup(
@@ -139,9 +139,9 @@ async def delete_user_message(m):
 async def connect_start(c: CallbackQuery, state: FSMContext):
     if not owner(c.from_user.id):
         return await c.answer("Ruxsat yo‘q", show_alert=True)
-    row = await get_settings()
+    row = await get_settings(c.from_user.id)
     if row.get("session"):
-        await c.message.answer("🟢 Telegram akkauntingiz allaqachon ulangan.", reply_markup=main_menu(True))
+        await c.message.answer("🟢 Telegram akkauntingiz allaqachon ulangan.", reply_markup=main_menu(True, c.from_user.id == ADMIN_ID))
         return await c.answer()
     await cleanup_client(c.from_user.id)
     await state.clear()
@@ -162,7 +162,7 @@ async def cancel(m: Message, state: FSMContext):
     await cleanup_client(m.from_user.id)
     await state.clear()
     await m.answer("Ulanish bekor qilindi.", reply_markup=ReplyKeyboardRemove())
-    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False))
+    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
 
 @router.message(Connect.phone)
 async def phone_received(m: Message, state: FSMContext):
@@ -197,28 +197,27 @@ async def phone_received(m: Message, state: FSMContext):
     except FloodWaitError as exc:
         await client.disconnect()
         await state.clear()
-        await m.answer(f"⏳ Juda ko‘p urinish bo‘ldi. {exc.seconds} soniyadan keyin qayta urinib ko‘ring.", reply_markup=main_menu(False))
+        await m.answer(f"⏳ Juda ko‘p urinish bo‘ldi. {exc.seconds} soniyadan keyin qayta urinib ko‘ring.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     except RPCError as exc:
         await client.disconnect()
         await state.clear()
         log.exception("Telegram send-code RPC error")
-        await m.answer(f"❌ Telegram kod yuborishni rad etdi ({type(exc).__name__}). API_ID/API_HASH sozlamalarini tekshiring.", reply_markup=main_menu(False))
+        await m.answer(f"❌ Telegram kod yuborishni rad etdi ({type(exc).__name__}). API_ID/API_HASH sozlamalarini tekshiring.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     except Exception as exc:
         await client.disconnect()
         await state.clear()
         log.exception("Telegram send-code failed")
-        await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False))
+        await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
 
 @router.message(Command("format"), Connect.code)
 async def code_format_help(m: Message):
     if not owner(m.from_user.id):
         return
     await m.answer(
-        "🔢 <b>Kodni kiritish formati</b>\n\n"
-        "Faqat Telegram yuborgan eng oxirgi kodni yuboring.\n"
-        "Misol: <code>48291</code>\n"
-        "Faqat raqamlar, bo‘sh joysiz. + belgi yoki boshqa matn kerak emas.\n\n"
-        "Kod eskirgan bo‘lsa /resend ni bir marta yuboring."
+        "🔢 <b>Kodni xavfsiz kiritish</b>\n\n"
+        "Telegram yuborgan eng oxirgi kodni faqat shu chatdagi raqamli inline tugmalar orqali kiriting.\n"
+        "Kodni xabar qilib yozmang — Telegram uni avtomatik bekor qilishi mumkin.\n"
+        "Tasdiqlash uchun <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
 @router.message(Command("resend"), Connect.code)
@@ -230,7 +229,7 @@ async def resend_code(m: Message, state: FSMContext):
     phone = data.get("phone")
     if not client or not phone:
         await state.clear()
-        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
+        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     try:
         sent = await client.send_code_request(phone)
         await state.update_data(phone_code_hash=sent.phone_code_hash)
@@ -318,7 +317,7 @@ async def password_received(m: Message, state: FSMContext):
     client = _clients.get(m.from_user.id)
     if not client:
         await state.clear()
-        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
+        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     try:
         await client.sign_in(password=password)
         await finish_connection(m, state, client)
@@ -335,28 +334,28 @@ async def finish_connection(m: Message, state: FSMContext, client: TelegramClien
     try:
         me = await client.get_me()
         # Persist the authorized session before requesting optional profile metadata.
-        await save_session(client.session.save())
+        await save_session(client.session.save(), uid)
         original_bio = ""
         try:
             full = await client(GetFullUserRequest(me))
             original_bio = full.full_user.about or ""
         except Exception:
             log.exception("Could not read original Telegram bio; keeping it empty")
-        await set_value("first_name", me.first_name or "")
-        await set_value("last_name", me.last_name or "")
-        await set_value("original_bio", original_bio)
-        await set_value("clock_enabled", 1)
-        await set_value("timezone", "Asia/Tashkent")
+        await set_value("first_name", me.first_name or "", uid)
+        await set_value("last_name", me.last_name or "", uid)
+        await set_value("original_bio", original_bio, uid)
+        await set_value("clock_enabled", 1, uid)
+        await set_value("timezone", "Asia/Tashkent", uid)
         await state.clear()
         await cleanup_client(uid)
-        await userbot.close()
+        await userbot.close(uid)
         now = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%H:%M")
-        await userbot.update_clock(now)
+        await userbot.update_clock(uid, now)
         await m.answer(
             "✅ <b>Telegram akkauntingiz muvaffaqiyatli ulandi!</b>\n\n"
             "🕒 Profil soati yoqildi.\n🌍 Vaqt mintaqasi: Toshkent.\n"
             "Endi bio shablonlarini tanlashingiz mumkin.",
-            reply_markup=main_menu(True),
+            reply_markup=main_menu(True, uid == ADMIN_ID),
         )
     except Exception:
         log.exception("Could not finalize Telegram account connection")
@@ -364,19 +363,63 @@ async def finish_connection(m: Message, state: FSMContext, client: TelegramClien
 
 @router.message(Command("logout"))
 async def logout(m: Message):
-    if not owner(m.from_user.id):
-        return
-    row = await get_settings()
+    uid = m.from_user.id
+    row = await get_settings(uid)
     if row.get("session"):
-        await userbot.update_profile(
+        restored = await userbot.update_profile(
+            uid,
             first_name=row.get("first_name") or "",
             last_name=row.get("last_name") or "",
             about=row.get("original_bio") or "",
         )
-    await userbot.close()
-    await clear_session()
-    await set_value("clock_enabled", 0)
-    await set_value("bio_enabled", 0)
-    await set_value("bio_templates", "[]")
+        if not restored:
+            return await m.answer("❌ Profilni asl holiga qaytarib bo‘lmadi. Sessiya xavfsizlik uchun saqlab qolindi; keyinroq qayta urinib ko‘ring.")
+    await userbot.close(uid)
+    await clear_session(uid)
+    await set_value("clock_enabled", 0, uid)
+    await set_value("bio_enabled", 0, uid)
+    await set_value("bio_templates", "[]", uid)
     await m.answer("🔒 Ulanish uzildi. Asl ism va bio tiklandi.", reply_markup=ReplyKeyboardRemove())
-    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False))
+    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, uid == ADMIN_ID))
+
+
+@router.callback_query(F.data == "logout_confirm")
+async def logout_confirm(c: CallbackQuery):
+    row = await get_settings(c.from_user.id)
+    if not row.get("session"):
+        await c.answer("Ulangan akkaunt topilmadi.", show_alert=True)
+        return
+    markup = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ Ha, akkauntni uzish", callback_data="logout_yes")],
+        [InlineKeyboardButton(text="⬅️ Bekor qilish", callback_data="settings")],
+    ])
+    await c.message.edit_text(
+        "⚠️ <b>Telegram akkauntini uzmoqchimisiz?</b>\n\n"
+        "Asl ism va bio tiklanadi, soat va bio sanagichlari to‘xtaydi.",
+        reply_markup=markup,
+    )
+    await c.answer()
+
+@router.callback_query(F.data == "logout_yes")
+async def logout_confirmed(c: CallbackQuery):
+    uid = c.from_user.id
+    row = await get_settings(uid)
+    if row.get("session"):
+        restored = await userbot.update_profile(
+            uid,
+            first_name=row.get("first_name") or "",
+            last_name=row.get("last_name") or "",
+            about=row.get("original_bio") or "",
+        )
+        if not restored:
+            return await c.answer("Profilni tiklab bo‘lmadi. Sessiya o‘chirilmaydi.", show_alert=True)
+    await userbot.close(uid)
+    await clear_session(uid)
+    await set_value("clock_enabled", 0, uid)
+    await set_value("bio_enabled", 0, uid)
+    await set_value("bio_templates", "[]", uid)
+    await c.message.edit_text(
+        "🔒 <b>Telegram akkaunti uzildi.</b> Asl ism va bio tiklandi.",
+        reply_markup=main_menu(False, uid == ADMIN_ID),
+    )
+    await c.answer("Akkaunt uzildi")

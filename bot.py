@@ -10,7 +10,7 @@ from aiogram.types import BotCommand
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN, ADMIN_ID
-from db import init_db
+from db import init_db, close_db
 from handlers import start, settings, connect
 from services.clock import clock_loop
 from services.bio import bio_loop
@@ -45,6 +45,8 @@ async def main():
         BotCommand(command="logout", description="Ulanishni uzish"),
         BotCommand(command="resend", description="Yangi tasdiqlash kodi so‘rash"),
         BotCommand(command="format", description="Kodni qanday kiritish"),
+        BotCommand(command="admin", description="Admin panel (faqat admin)"),
+        BotCommand(command="adminusers", description="Foydalanuvchilar (faqat admin)"),
     ])
 
     app = web.Application()
@@ -65,6 +67,7 @@ async def main():
         for task in tasks:
             task.cancel()
         await userbot.close()
+        await close_db()
         await bot.session.close()
         await runner.cleanup()
 
