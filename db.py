@@ -90,8 +90,19 @@ async def get_settings(user_id):
         int(user_id),
     )
     data = dict(row)
-    # Keep the handlers' existing JSON-string interface while storing JSONB in Postgres.
-    data["bio_templates"] = json.dumps(data["bio_templates"] or [], ensure_ascii=False)
+    # asyncpg may return JSONB as a JSON string when using its default codec.
+    # Decode it exactly once (and tolerate older double-encoded rows), then
+    # preserve the handlers' expected JSON-string interface.
+    templates = data.get("bio_templates") or []
+    while isinstance(templates, str):
+        try:
+            templates = json.loads(templates)
+        except (TypeError, ValueError):
+            templates = []
+            break
+    if not isinstance(templates, list):
+        templates = []
+    data["bio_templates"] = json.dumps(templates, ensure_ascii=False)
     return data
 
 async def set_value(key, value, user_id):
