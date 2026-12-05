@@ -22,28 +22,49 @@ ALLOWED_TIMEZONES = {
 
 def validate_init_data(init_data: str, bot_token: str):
     if not init_data or len(init_data) > 8192:
-        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram ma’lumotlari topilmadi."}), content_type="application/json")
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram ma’lumotlari topilmadi. Mini App’ni bot tugmasidan oching."}), content_type="application/json")
+    if not bot_token:
+        log.error("Mini App authentication failed: BOT_TOKEN is empty")
+        raise web.HTTPInternalServerError(text=json.dumps({"error": "Server sozlamasida BOT_TOKEN topilmadi."}), content_type="application/json")
     try:
-        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
+        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, max_num_fields=64)
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("duplicate initData fields")
         values = dict(pairs)
         received_hash = values.pop("hash")
         auth_date = int(values["auth_date"])
         user = json.loads(values["user"])
     except (ValueError, KeyError, TypeError, json.JSONDecodeError):
-        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram tasdiqlash ma’lumoti noto‘g‘ri."}), content_type="application/json")
+        log.warning("Mini App initData malformed; length=%s", len(init_data))
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram tasdiqlash ma’lumoti noto‘g‘ri. Mini App’ni bot tugmasidan qayta oching."}), content_type="application/json")
 
-    data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
     secret_key = hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
-    expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected_hash, received_hash):
-        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram imzosi tasdiqlanmadi."}), content_type="application/json")
+    # Current Telegram format includes all fields except hash. Some older clients
+    # have been observed sending signature separately; accept that canonical variant too.
+    candidates = [values]
+    if "signature" in values:
+        candidates.append({key: value for key, value in values.items() if key != "signature"})
+
+    valid = False
+    for check_values in candidates:
+        data_check_string = "\\n".join(f"{key}={value}" for key, value in sorted(check_values.items()))
+        expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(expected_hash, received_hash):
+            valid = True
+            break
+    if not valid:
+        log.warning(
+            "Mini App initData hash mismatch; fields=%s signature_present=%s auth_date=%s",
+            ",".join(sorted(values.keys())), "signature" in values, auth_date,
+        )
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram imzosi tasdiqlanmadi. Bot tokeni yoki Mini App manbasini tekshirish kerak."}), content_type="application/json")
+
     now = int(time.time())
     if auth_date > now + 60 or now - auth_date > 86400:
         raise web.HTTPUnauthorized(text=json.dumps({"error": "Mini App sessiyasi eskirgan. Botni qayta oching."}), content_type="application/json")
     if not isinstance(user, dict) or not user.get("id"):
         raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram foydalanuvchisi aniqlanmadi."}), content_type="application/json")
     return user
-
 
 @web.middleware
 async def miniapp_auth_middleware(request, handler):
