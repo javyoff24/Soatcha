@@ -143,6 +143,7 @@ def _serialize(row, user):
         "bio_text": row.get("bio_text") or "",
         "bio_enabled": bool(row.get("bio_enabled")),
         "bio_templates": list_field("bio_templates"),
+        "bio_font": row.get("bio_font") or "plain",
         "clock_enabled": bool(row.get("clock_enabled")),
         "separator": row.get("separator") or "|",
         "font_name": row.get("font_name") or "plain",
@@ -226,6 +227,13 @@ async def miniapp_save_settings(request):
                 ):
                     raise RuntimeError("Soat o‘chirildi, lekin asl ismni tiklash muvaffaqiyatsiz.")
 
+        bio_font = body.get("bio_font", row.get("bio_font") or "plain")
+        from bio_fonts import BIO_FONTS, apply_bio_font
+        if bio_font not in BIO_FONTS:
+            raise ValueError("Bio shriftini ro‘yxatdan tanlang.")
+        if "bio_font" in body:
+            await set_value("bio_font", bio_font, uid)
+
         if "bio_templates" in body:
             templates = body["bio_templates"]
             if not isinstance(templates, list) or len(templates) > 5:
@@ -283,7 +291,8 @@ async def miniapp_save_settings(request):
                 await set_value("bio_text", bio_text, uid)
             await set_value("bio_enabled", False, uid)
             if changed or row.get("bio_enabled"):
-                if not await userbot.update_profile(uid, about=bio_text or row.get("original_bio") or ""):
+                styled_bio = apply_bio_font(bio_text, bio_font) if bio_text else (row.get("original_bio") or "")
+                if not await userbot.update_profile(uid, about=styled_bio[:70]):
                     raise RuntimeError("Bio Telegram profiliga yozilmadi.")
 
         mode = body.get("auto_reply_mode", row.get("auto_reply_mode") or "both")
