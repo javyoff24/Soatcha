@@ -19,7 +19,7 @@ from telethon.errors import (
 )
 from telethon.tl.functions.users import GetFullUserRequest
 
-from config import API_ID, API_HASH
+from config import API_ID, API_HASH, ADMIN_ID
 from db import clear_session, save_session, set_value, get_settings
 from services.userbot import userbot
 from keyboards import main_menu
@@ -356,7 +356,7 @@ async def finish_connection(m: Message, state: FSMContext, client: TelegramClien
             "✅ <b>Telegram akkauntingiz muvaffaqiyatli ulandi!</b>\n\n"
             "🕒 Profil soati yoqildi.\n🌍 Vaqt mintaqasi: Toshkent.\n"
             "Endi bio shablonlarini tanlashingiz mumkin.",
-            reply_markup=main_menu(True),
+            reply_markup=main_menu(True, uid == ADMIN_ID),
         )
     except Exception:
         log.exception("Could not finalize Telegram account connection")
