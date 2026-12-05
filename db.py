@@ -17,6 +17,7 @@ DEFAULTS = {
     "timezone": "Asia/Tashkent",
     "bio_enabled": False,
     "bio_templates": "[]",
+    "bio_font": "plain",
     "auto_reply_enabled": False,
     "auto_reply_mode": "both",
     "auto_reply_away": False,
@@ -77,6 +78,7 @@ async def init_db():
             add column if not exists auto_reply_cooldown_hours integer not null default 6,
             add column if not exists auto_reply_ignore_contacts boolean not null default false,
             add column if not exists auto_reply_exceptions jsonb not null default '[]'::jsonb,
+            add column if not exists bio_font text not null default 'plain',
             add column if not exists auto_reply_rules jsonb not null default '[]'::jsonb
         """)
         await conn.execute("""
@@ -124,7 +126,7 @@ async def get_settings(user_id):
     await ensure_user(user_id)
     row = await _db().fetchrow(
         "select telegram_id as user_id, session, first_name, last_name, original_bio, bio_text, "
-        "clock_enabled, separator, font_name, timezone, bio_enabled, bio_templates, "
+         "clock_enabled, separator, font_name, timezone, bio_enabled, bio_templates, bio_font, "
         "auto_reply_enabled, auto_reply_mode, auto_reply_away, auto_reply_message, auto_reply_start, auto_reply_end, "
         "auto_reply_cooldown_hours, auto_reply_ignore_contacts, auto_reply_exceptions, auto_reply_rules, "
         "created_at, updated_at from public.users where telegram_id=$1",
