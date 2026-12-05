@@ -237,7 +237,7 @@ async def miniapp_save_settings(request):
         for key, value in values.items():
             await set_value(key, value, uid)
 
-        if "bio_text" in body:
+        if "bio_text" in body and bio_text != (await get_settings(uid)).get("bio_text", ""):
             await set_value("bio_text", bio_text, uid)
             await set_value("bio_enabled", False, uid)
             about = bio_text if bio_text else (await get_settings(uid)).get("original_bio") or ""
