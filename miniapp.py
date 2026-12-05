@@ -25,7 +25,8 @@ def validate_init_data(init_data: str, bot_token: str):
     try:
         pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
         values = dict(pairs)
-        received_hash = values.pop("hash")\n        values.pop("signature", None)
+        received_hash = values.pop("hash")
+        values.pop("signature", None)
         auth_date = int(values["auth_date"])
         user = json.loads(values["user"])
     except (ValueError, KeyError, TypeError, json.JSONDecodeError):
