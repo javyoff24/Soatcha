@@ -33,6 +33,7 @@ async def init_db():
         max_size=3,
         command_timeout=20,
         statement_cache_size=0,
+        ssl="require",
         server_settings={"application_name": "soatcha-bot"},
     )
     async with _pool.acquire() as conn:
