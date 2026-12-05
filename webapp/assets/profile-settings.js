@@ -25,7 +25,7 @@ $('clock-switch').addEventListener('click',()=>{setSwitch('clock-switch',!isOn('
 ['clock-separator','clock-font','timezone'].forEach(id=>$(id).addEventListener('change',saveClock));
 $('clock-font').addEventListener('change',preview);$('clock-separator').addEventListener('change',preview);
 $('restore-name').addEventListener('click',async()=>{try{const r=await api({restore_name:true,clock_enabled:false});setSwitch('clock-switch',false);toast('Asl ismingiz tiklandi')}catch(e){fail(e.message)}});
-$('bio-switch').addEventListener('click',()=>{const enabled=!isOn('bio-switch');setSwitch('bio-switch',enabled);saveTemplates(enabled)});
+$('bio-switch').addEventListener('click',()=>{const enabled=!isOn('bio-switch');if(enabled&&!templates.length){fail('Avval kamida bitta bio shablonini qo‘shing.');setSwitch('bio-switch',false);return}setSwitch('bio-switch',enabled);saveTemplates(enabled)});
 $('template-type').addEventListener('change',dateVisibility);$('template-emoji').addEventListener('change',dateVisibility);
 $('add-template').addEventListener('click',async()=>{
  const kind=$('template-type').value;const template=$('template-text').value.trim();if(!template.includes('{days}'))return fail('Bio matnida {days} belgisi bo‘lishi kerak.');if(template.length>70)return fail('Bio matni 70 belgidan oshmasligi kerak.');
@@ -38,5 +38,7 @@ $('add-template').addEventListener('click',async()=>{
  templates.push(item);await saveTemplates(true);
 });
 $('clear-templates').addEventListener('click',async()=>{templates=[];await saveTemplates(false)});
+$('save-bio').addEventListener('click',async()=>{const b=$('save-bio');try{b.disabled=true;b.textContent='Saqlanmoqda…';await api({bio_text:$('bio-text').value.trim()});toast('Bio saqlandi')}catch(e){fail(e.message)}finally{b.disabled=false;b.textContent='Bio’ni saqlash'}});
+dateVisibility();
 init();
 })();
