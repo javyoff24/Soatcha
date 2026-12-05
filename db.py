@@ -16,6 +16,16 @@ DEFAULTS = {
     "timezone": "Asia/Tashkent",
     "bio_enabled": False,
     "bio_templates": "[]",
+    "auto_reply_enabled": False,
+    "auto_reply_mode": "both",
+    "auto_reply_away": False,
+    "auto_reply_message": "Salom! 👋 Hozir bandman. Imkon topishim bilan sizga javob yozaman.",
+    "auto_reply_start": "22:00",
+    "auto_reply_end": "08:00",
+    "auto_reply_cooldown_hours": 6,
+    "auto_reply_ignore_contacts": False,
+    "auto_reply_exceptions": "[]",
+    "auto_reply_rules": "[]",
 }
 ALLOWED = set(DEFAULTS)
 
@@ -54,6 +64,29 @@ async def init_db():
                 updated_at timestamptz not null default now()
             )
         """)
+        await conn.execute("""
+            alter table public.users
+            add column if not exists auto_reply_enabled boolean not null default false,
+            add column if not exists auto_reply_mode text not null default 'both',
+            add column if not exists auto_reply_away boolean not null default false,
+            add column if not exists auto_reply_message text not null default 'Salom! Hozir bandman. Imkon topishim bilan javob yozaman.',
+            add column if not exists auto_reply_start text not null default '22:00',
+            add column if not exists auto_reply_end text not null default '08:00',
+            add column if not exists auto_reply_cooldown_hours integer not null default 6,
+            add column if not exists auto_reply_ignore_contacts boolean not null default false,
+            add column if not exists auto_reply_exceptions jsonb not null default '[]'::jsonb,
+            add column if not exists auto_reply_rules jsonb not null default '[]'::jsonb
+        """)
+        await conn.execute("""
+            create table if not exists public.auto_reply_logs (
+                owner_id bigint not null,
+                sender_id bigint not null,
+                last_sent_at timestamptz not null default now(),
+                reply_count integer not null default 1,
+                primary key (owner_id, sender_id)
+            )
+        """)
+        await conn.execute("alter table public.auto_reply_logs enable row level security")
         await conn.execute("alter table public.users enable row level security")
         await conn.execute("""
             create index if not exists users_clock_enabled_idx
@@ -86,6 +119,8 @@ async def get_settings(user_id):
     row = await _db().fetchrow(
         "select telegram_id as user_id, session, first_name, last_name, original_bio, "
         "clock_enabled, separator, font_name, timezone, bio_enabled, bio_templates, "
+        "auto_reply_enabled, auto_reply_mode, auto_reply_away, auto_reply_message, auto_reply_start, auto_reply_end, "
+        "auto_reply_cooldown_hours, auto_reply_ignore_contacts, auto_reply_exceptions, auto_reply_rules, "
         "created_at, updated_at from public.users where telegram_id=$1",
         int(user_id),
     )
@@ -103,6 +138,15 @@ async def get_settings(user_id):
     if not isinstance(templates, list):
         templates = []
     data["bio_templates"] = json.dumps(templates, ensure_ascii=False)
+    for key in ("auto_reply_exceptions", "auto_reply_rules"):
+        value = data.get(key) or []
+        while isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except (TypeError, ValueError):
+                value = []
+                break
+        data[key] = json.dumps(value if isinstance(value, list) else [], ensure_ascii=False)
     return data
 
 async def set_value(key, value, user_id):
@@ -111,14 +155,14 @@ async def set_value(key, value, user_id):
     await ensure_user(user_id)
     if key == "session" and isinstance(value, (bytes, bytearray)):
         value = bytes(value).decode("ascii")
-    if key in ("clock_enabled", "bio_enabled"):
+    if key in ("clock_enabled", "bio_enabled", "auto_reply_enabled", "auto_reply_away", "auto_reply_ignore_contacts"):
         value = bool(value)
-    if key == "bio_templates":
+    if key in ("bio_templates", "auto_reply_exceptions", "auto_reply_rules"):
         value = json.loads(value) if isinstance(value, str) else value
         value = json.dumps(value, ensure_ascii=False)
-    if key == "bio_templates":
+    if key in ("bio_templates", "auto_reply_exceptions", "auto_reply_rules"):
         await _db().execute(
-            "update public.users set bio_templates=$1::jsonb, updated_at=now() where telegram_id=$2",
+            f"update public.users set {key}=$1::jsonb, updated_at=now() where telegram_id=$2",
             value, int(user_id),
         )
     else:
@@ -147,3 +191,26 @@ def decrypt_session(value):
 
 async def clear_session(user_id):
     await set_value("session", None, user_id)
+
+
+async def get_auto_reply_log(owner_id, sender_id):
+    return await _db().fetchrow(
+        "select last_sent_at, reply_count from public.auto_reply_logs where owner_id=$1 and sender_id=$2",
+        int(owner_id), int(sender_id),
+    )
+
+async def record_auto_reply(owner_id, sender_id):
+    await _db().execute("""
+        insert into public.auto_reply_logs (owner_id, sender_id, last_sent_at, reply_count)
+        values ($1, $2, now(), 1)
+        on conflict (owner_id, sender_id) do update
+        set last_sent_at=now(), reply_count=public.auto_reply_logs.reply_count+1
+    """, int(owner_id), int(sender_id))
+
+async def auto_reply_stats(owner_id):
+    row = await _db().fetchrow(
+        "select coalesce(sum(reply_count),0) as total, count(*) as people "
+        "from public.auto_reply_logs where owner_id=$1",
+        int(owner_id),
+    )
+    return dict(row)
