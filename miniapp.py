@@ -47,7 +47,7 @@ def validate_init_data(init_data: str, bot_token: str):
 
     valid = False
     for check_values in candidates:
-        data_check_string = "\\n".join(f"{key}={value}" for key, value in sorted(check_values.items()))
+        data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(check_values.items()))
         expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
         if hmac.compare_digest(expected_hash, received_hash):
             valid = True
