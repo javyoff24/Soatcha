@@ -40,12 +40,25 @@ async def refresh_bio(user_id):
     return False
 
 async def bio_loop():
+    # Run once per user's local calendar day, shortly after local midnight.
+    last_run = {}
     while True:
         try:
-            users=await list_users()
+            users = await list_users()
             for item in users:
-                if item["connected"] and item["bio_enabled"]:
-                    try: await refresh_bio(item["user_id"])
-                    except Exception: log.exception("Bio refresh failed for user %s",item["user_id"])
-        except Exception: log.exception("Bio scheduler failed")
-        await asyncio.sleep(3600)
+                uid = item["user_id"]
+                if not item["connected"] or not item["bio_enabled"]:
+                    continue
+                try:
+                    row = await get_settings(uid)
+                    today = datetime.now(ZoneInfo(row["timezone"])).date()
+                    if last_run.get(uid) == today:
+                        continue
+                    if datetime.now(ZoneInfo(row["timezone"])).hour == 0:
+                        await refresh_bio(uid)
+                        last_run[uid] = today
+                except Exception:
+                    log.exception("Bio refresh failed for user %s", uid)
+        except Exception:
+            log.exception("Bio scheduler failed")
+        await asyncio.sleep(30)
