@@ -19,6 +19,7 @@ def settings_menu(u):
         [InlineKeyboardButton(text="🔣 Ajratgich",callback_data="separator"),InlineKeyboardButton(text="🔢 Shrift",callback_data="font")],
         [InlineKeyboardButton(text="🌍 Vaqt mintaqasi",callback_data="timezone")],
         [InlineKeyboardButton(text="📝 Bio sanagich: "+("🟢" if u["bio_enabled"] else "⚪️"),callback_data="bio")],
+        [InlineKeyboardButton(text="🤖 Auto Reply: "+("🟢" if u.get("auto_reply_enabled") else "⚪️"),callback_data="auto_reply")],
         [InlineKeyboardButton(text="📋 Bio shablonlarini boshqarish",callback_data="bio_templates")],
         [InlineKeyboardButton(text="🔌 Telegram akkauntini uzish",callback_data="logout_confirm")],
         [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")]])
