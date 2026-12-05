@@ -1,0 +1,192 @@
+import hashlib
+import hmac
+import json
+import logging
+import re
+import time
+from datetime import datetime
+from urllib.parse import parse_qsl
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from aiohttp import web
+
+from db import get_settings, set_value
+
+log = logging.getLogger(__name__)
+ALLOWED_TIMEZONES = {
+    "Asia/Tashkent", "Europe/Istanbul", "Europe/Moscow",
+    "Asia/Dubai", "Europe/London",
+}
+
+
+def validate_init_data(init_data: str, bot_token: str):
+    if not init_data or len(init_data) > 8192:
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram ma’lumotlari topilmadi."}), content_type="application/json")
+    try:
+        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
+        values = dict(pairs)
+        received_hash = values.pop("hash")
+        auth_date = int(values["auth_date"])
+        user = json.loads(values["user"])
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram tasdiqlash ma’lumoti noto‘g‘ri."}), content_type="application/json")
+
+    data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_hash, received_hash):
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram imzosi tasdiqlanmadi."}), content_type="application/json")
+    now = int(time.time())
+    if auth_date > now + 60 or now - auth_date > 86400:
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Mini App sessiyasi eskirgan. Botni qayta oching."}), content_type="application/json")
+    if not isinstance(user, dict) or not user.get("id"):
+        raise web.HTTPUnauthorized(text=json.dumps({"error": "Telegram foydalanuvchisi aniqlanmadi."}), content_type="application/json")
+    return user
+
+
+@web.middleware
+async def miniapp_auth_middleware(request, handler):
+    if request.path.startswith("/api/miniapp"):
+        token = request.app.get("bot_token", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "")
+        user = validate_init_data(init_data, token)
+        request["tg_user"] = user
+    return await handler(request)
+
+
+def _safe_list(value, max_items, max_length):
+    if not isinstance(value, list) or len(value) > max_items:
+        raise ValueError("Ro‘yxatdagi elementlar soni noto‘g‘ri.")
+    cleaned = []
+    for item in value:
+        item = str(item).strip().lstrip("@")
+        if not item or len(item) > max_length:
+            raise ValueError("Ro‘yxatdagi qiymat noto‘g‘ri.")
+        cleaned.append(item)
+    return cleaned
+
+
+def _time_value(value):
+    if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+        raise ValueError("Vaqt HH:MM formatida bo‘lishi kerak.")
+    return value
+
+
+def _serialize(row, user):
+    def list_field(name):
+        try:
+            value = json.loads(row.get(name) or "[]")
+            return value if isinstance(value, list) else []
+        except (TypeError, ValueError):
+            return []
+    return {
+        "user": {
+            "first_name": str(user.get("first_name") or "")[:64],
+        },
+        "connected": bool(row.get("session")),
+        "clock_enabled": bool(row.get("clock_enabled")),
+        "timezone": row.get("timezone") or "Asia/Tashkent",
+        "auto_reply_enabled": bool(row.get("auto_reply_enabled")),
+        "auto_reply_mode": row.get("auto_reply_mode") or "both",
+        "auto_reply_away": bool(row.get("auto_reply_away")),
+        "auto_reply_message": row.get("auto_reply_message") or "",
+        "auto_reply_start": row.get("auto_reply_start") or "22:00",
+        "auto_reply_end": row.get("auto_reply_end") or "08:00",
+        "auto_reply_cooldown_hours": int(row.get("auto_reply_cooldown_hours") or 0),
+        "auto_reply_ignore_contacts": bool(row.get("auto_reply_ignore_contacts")),
+        "auto_reply_exceptions": list_field("auto_reply_exceptions"),
+        "auto_reply_rules": list_field("auto_reply_rules"),
+    }
+
+
+async def miniapp_index(request):
+    return web.FileResponse(request.app["miniapp_path"])
+
+
+async def miniapp_settings(request):
+    user = request["tg_user"]
+    row = await get_settings(int(user["id"]))
+    return web.json_response(_serialize(row, user))
+
+
+async def miniapp_save_settings(request):
+    user = request["tg_user"]
+    uid = int(user["id"])
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ValueError("Sozlamalar formati noto‘g‘ri.")
+
+        timezone = body.get("timezone", "Asia/Tashkent")
+        if timezone not in ALLOWED_TIMEZONES:
+            raise ValueError("Vaqt mintaqasi ro‘yxatdan tanlanishi kerak.")
+        try:
+            ZoneInfo(timezone)
+        except ZoneInfoNotFoundError:
+            raise ValueError("Vaqt mintaqasi mavjud emas.")
+
+        mode = body.get("auto_reply_mode", "both")
+        if mode not in ("manual", "schedule", "both"):
+            raise ValueError("Auto Reply rejimi noto‘g‘ri.")
+
+        message = str(body.get("auto_reply_message") or "").strip()
+        if len(message) > 4000:
+            raise ValueError("Javob matni 4000 belgidan oshmasin.")
+
+        cooldown = int(body.get("auto_reply_cooldown_hours", 6))
+        if not 0 <= cooldown <= 168:
+            raise ValueError("Takrorlash oralig‘i 0–168 soat bo‘lishi kerak.")
+
+        exceptions = _safe_list(body.get("auto_reply_exceptions", []), 100, 64)
+        rules = body.get("auto_reply_rules", [])
+        if not isinstance(rules, list) or len(rules) > 20:
+            raise ValueError("Ko‘pi bilan 20 ta kalit so‘z qoidasi kiriting.")
+        clean_rules = []
+        for rule in rules:
+            if not isinstance(rule, dict):
+                raise ValueError("Kalit so‘z qoidasi noto‘g‘ri.")
+            keywords = rule.get("keywords", [])
+            if isinstance(keywords, str):
+                keywords = [keywords]
+            keywords = _safe_list(keywords, 10, 64)
+            reply = str(rule.get("reply") or "").strip()
+            if not keywords or not reply or len(reply) > 1000:
+                raise ValueError("Kalit so‘z va javobni tekshiring (javob 1000 belgigacha).")
+            clean_rules.append({"keywords": keywords, "reply": reply})
+
+        start = _time_value(body.get("auto_reply_start", "22:00"))
+        end = _time_value(body.get("auto_reply_end", "08:00"))
+
+        values = {
+            "clock_enabled": bool(body.get("clock_enabled")),
+            "timezone": timezone,
+            "auto_reply_enabled": bool(body.get("auto_reply_enabled")),
+            "auto_reply_mode": mode,
+            "auto_reply_away": bool(body.get("auto_reply_away")),
+            "auto_reply_message": message,
+            "auto_reply_start": start,
+            "auto_reply_end": end,
+            "auto_reply_cooldown_hours": cooldown,
+            "auto_reply_ignore_contacts": bool(body.get("auto_reply_ignore_contacts")),
+            "auto_reply_exceptions": json.dumps(exceptions, ensure_ascii=False),
+            "auto_reply_rules": json.dumps(clean_rules, ensure_ascii=False),
+        }
+        for key, value in values.items():
+            await set_value(key, value, uid)
+
+        row = await get_settings(uid)
+        return web.json_response(_serialize(row, user))
+    except (ValueError, TypeError, KeyError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except Exception:
+        log.exception("Mini App settings save failed for user %s", uid)
+        return web.json_response({"error": "Saqlashda server xatoligi. Keyinroq qayta urinib ko‘ring."}, status=500)
+
+
+def setup_miniapp_routes(app, bot_token, miniapp_path):
+    app["bot_token"] = bot_token
+    app["miniapp_path"] = miniapp_path
+    app.middlewares.append(miniapp_auth_middleware)
+    app.router.add_get("/app", miniapp_index)
+    app.router.add_get("/api/miniapp", miniapp_settings)
+    app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
