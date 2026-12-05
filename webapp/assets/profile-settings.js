@@ -18,7 +18,7 @@ function renderTemplates(){
 }
 function suggested(type,emoji){const map={ramadan:'Ramazongacha {days} kun qoldi',birthday:'Tug‘ilgan kunimgacha {days} kun qoldi',newyear:'Yangi yilgacha {days} kun qoldi',navruz:'Navro‘zgacha {days} kun qoldi',fixed:'Bayramgacha {days} kun qoldi'};return (emoji||'')+' '+map[type]}
 function dateVisibility(){const kind=$('template-type').value;$('template-date-wrap').classList.toggle('hidden',!['birthday','fixed'].includes(kind));$('template-text').value=suggested(kind,$('template-emoji').value)}
-async function saveTemplates(enabled){try{const r=await api({bio_templates:templates,bio_enabled:!!enabled});templates=r.bio_templates||templates;setSwitch('bio-switch',r.bio_enabled);renderTemplates();toast('Bio shablonlari saqlandi')}catch(e){fail(e.message);toast('Bio saqlanmadi')}}
+async function saveTemplates(enabled){try{const r=await api({bio_templates:templates,bio_enabled:!!enabled&&templates.length>0});templates=r.bio_templates||templates;setSwitch('bio-switch',r.bio_enabled);renderTemplates();toast('Bio shablonlari saqlandi')}catch(e){fail(e.message);toast('Bio saqlanmadi')}}
 async function saveClock(){try{const r=await api({clock_enabled:isOn('clock-switch'),timezone:$('timezone').value,separator:$('clock-separator').value,font_name:$('clock-font').value});setSwitch('clock-switch',r.clock_enabled);preview();toast('Soat sozlamalari saqlandi')}catch(e){fail(e.message);toast('Soat sozlamalari saqlanmadi')}}
 async function init(){try{const d=await get();setSwitch('clock-switch',d.clock_enabled);$('clock-separator').value=d.separator||'|';$('clock-font').value=d.font_name||'plain';$('timezone').value=d.timezone||'Asia/Tashkent';setSwitch('bio-switch',d.bio_enabled);templates=Array.isArray(d.bio_templates)?d.bio_templates:[];preview();renderTemplates()}catch(e){fail(e.message)}}
 $('clock-switch').addEventListener('click',()=>{setSwitch('clock-switch',!isOn('clock-switch'));saveClock()});
@@ -38,7 +38,7 @@ $('add-template').addEventListener('click',async()=>{
  templates.push(item);await saveTemplates(true);
 });
 $('clear-templates').addEventListener('click',async()=>{templates=[];await saveTemplates(false)});
-$('save-bio').addEventListener('click',async()=>{const b=$('save-bio');try{b.disabled=true;b.textContent='Saqlanmoqda…';await api({bio_text:$('bio-text').value.trim()});toast('Bio saqlandi')}catch(e){fail(e.message)}finally{b.disabled=false;b.textContent='Bio’ni saqlash'}});
+$('save-bio').addEventListener('click',async()=>{const b=$('save-bio');try{b.disabled=true;b.textContent='Saqlanmoqda…';await api({bio_text:$('bio-text').value.trim()});setSwitch('bio-switch',false);toast('Bio saqlandi')}catch(e){fail(e.message)}finally{b.disabled=false;b.textContent='Bio’ni saqlash'}});
 dateVisibility();
 init();
 })();
