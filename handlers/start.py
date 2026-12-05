@@ -79,3 +79,14 @@ async def templates(c:CallbackQuery):
     if not row.get("session"): return await c.answer("Avval akkauntni ulang",show_alert=True)
     await c.message.edit_text("📝 <b>Bio shablonlari</b>\nKerakli sanagichni tanlang:",reply_markup=bio_templates())
     await c.answer()
+
+@router.message(Command("adminusers"))
+async def admin_users(m:Message):
+    if not is_admin(m.from_user.id): return
+    users=await list_users()
+    if not users: return await m.answer("Hozircha foydalanuvchilar yo‘q.")
+    lines=[]
+    for item in users[:40]:
+        status="🟢 ulangan" if item["connected"] else "⚪️ ulanmagan"
+        lines.append(f"• <code>{item['user_id']}</code> — {status}")
+    await m.answer("👥 <b>Foydalanuvchilar</b>\n\n"+"\n".join(lines))
