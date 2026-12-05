@@ -28,6 +28,8 @@ class UserbotManager:
                 await client.disconnect()
                 return None
             self.clients[user_id] = client
+            from services.autoreply import attach_auto_reply
+            await attach_auto_reply(client, user_id)
             return client
     async def update_profile(self, user_id, **kwargs):
         client = await self.connect(user_id)
@@ -49,6 +51,14 @@ class UserbotManager:
         if suffix in first: first = first.split(suffix)[0]
         name = f"{first} {row['separator']} {clock}".strip()
         return await self.update_profile(user_id, first_name=name, last_name=row["last_name"] or "")
+    async def restore_all(self):
+        from db import list_users
+        for item in await list_users():
+            if item.get("connected"):
+                try:
+                    await self.connect(item["user_id"])
+                except Exception:
+                    log.exception("Could not restore userbot listener for user %s", item["user_id"])
     async def close(self, user_id=None):
         ids = [user_id] if user_id is not None else list(self.clients)
         for uid in ids:
