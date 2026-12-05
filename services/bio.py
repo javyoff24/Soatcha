@@ -54,8 +54,8 @@ async def bio_loop():
                     today = datetime.now(ZoneInfo(row["timezone"])).date()
                     if last_run.get(uid) == today:
                         continue
-                    await refresh_bio(uid)
-                    last_run[uid] = today
+                    if await refresh_bio(uid):
+                        last_run[uid] = today
                 except Exception:
                     log.exception("Bio refresh failed for user %s", uid)
         except Exception:
