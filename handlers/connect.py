@@ -83,8 +83,8 @@ def code_panel_text(code=""):
         "Tugagach <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
-async def show_code_panel(target, count=0):
-    await target.answer(code_panel_text(count), reply_markup=code_keyboard())
+async def show_code_panel(target, code=""):
+    await target.answer(code_panel_text(code), reply_markup=code_keyboard())
 
 async def verify_code_callback(c: CallbackQuery, state: FSMContext):
     data = await state.get_data()
