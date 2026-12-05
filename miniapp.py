@@ -231,8 +231,13 @@ async def miniapp_save_settings(request):
         from bio_fonts import BIO_FONTS, apply_bio_font
         if bio_font not in BIO_FONTS:
             raise ValueError("Bio shriftini ro‘yxatdan tanlang.")
+        bio_font_changed = bio_font != (row.get("bio_font") or "plain")
         if "bio_font" in body:
             await set_value("bio_font", bio_font, uid)
+            if bio_font_changed and row.get("bio_enabled") and "bio_templates" not in body:
+                from services.bio import refresh_bio
+                if not await refresh_bio(uid):
+                    raise RuntimeError("Bio shriftini yangilab bo‘lmadi.")
 
         if "bio_templates" in body:
             templates = body["bio_templates"]
@@ -290,7 +295,7 @@ async def miniapp_save_settings(request):
             if changed:
                 await set_value("bio_text", bio_text, uid)
             await set_value("bio_enabled", False, uid)
-            if changed or row.get("bio_enabled"):
+            if changed or row.get("bio_enabled") or bio_font_changed:
                 styled_bio = apply_bio_font(bio_text, bio_font) if bio_text else (row.get("original_bio") or "")
                 if not await userbot.update_profile(uid, about=styled_bio[:70]):
                     raise RuntimeError("Bio Telegram profiliga yozilmadi.")
