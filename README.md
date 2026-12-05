@@ -26,5 +26,8 @@ Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zin
 - Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida; shablonlarni alohida o‘chirish mumkin.
 - Admin: `/admin` statistik panel, `/adminusers` foydalanuvchilar ro‘yxati.
 
+## Telegram Mini App
+Render servisining HTTPS manzilini `MINIAPP_URL` ga `/app` yo‘li bilan kiriting (masalan, `https://your-service.onrender.com/app`). Bot menyusida **Soatcha Mini App** tugmasi paydo bo‘ladi. Mini App faqat Telegram ichidan ochiladi va har bir API so‘rovida Telegram `initData` imzosi serverda tekshiriladi. Mini App orqali profil soati va Auto Reply sozlamalarini boshqarish mumkin.
+
 ## Render
 Build: `pip install -r requirements.txt`; Start: `python bot.py`. Bitta instance ishlating: schedulerlar takrorlanmasligi kerak. Render Free fayl tizimi doimiy emas, shu sababli SQLite ishlatilmaydi — foydalanuvchi sessionlari Supabase PostgreSQL’da saqlanadi. Render va Supabase Free tariflarida uyqu/vaqtinchalik pauza bo‘lishi mumkin; muntazam uptime ping faqat web servisni uyg‘oq tutishga yordam beradi, Supabase Free loyihasining pauza siyosatini bekor qilmaydi.
