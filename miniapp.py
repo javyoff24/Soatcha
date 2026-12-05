@@ -14,6 +14,7 @@ from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from db import get_settings, set_value
+from services.userbot import userbot
 
 log = logging.getLogger(__name__)
 ALLOWED_TIMEZONES = {
@@ -136,6 +137,7 @@ def _serialize(row, user):
             "first_name": str(user.get("first_name") or "")[:64],
         },
         "connected": bool(row.get("session")),
+        "bio_text": row.get("bio_text") or "",
         "clock_enabled": bool(row.get("clock_enabled")),
         "timezone": row.get("timezone") or "Asia/Tashkent",
         "auto_reply_enabled": bool(row.get("auto_reply_enabled")),
@@ -186,6 +188,10 @@ async def miniapp_save_settings(request):
         if mode not in ("manual", "schedule", "both"):
             raise ValueError("Auto Reply rejimi noto‘g‘ri.")
 
+        bio_text = str(body.get("bio_text") or "").strip()
+        if len(bio_text) > 70:
+            raise ValueError("Telegram bio 70 belgidan oshmasligi kerak.")
+
         message = str(body.get("auto_reply_message") or "").strip()
         if len(message) > 4000:
             raise ValueError("Javob matni 4000 belgidan oshmasin.")
@@ -231,6 +237,13 @@ async def miniapp_save_settings(request):
         for key, value in values.items():
             await set_value(key, value, uid)
 
+        if "bio_text" in body:
+            await set_value("bio_text", bio_text, uid)
+            await set_value("bio_enabled", False, uid)
+            about = bio_text if bio_text else (await get_settings(uid)).get("original_bio") or ""
+            if not await userbot.update_profile(uid, about=about):
+                raise RuntimeError("Bio Telegram profiliga yozilmadi. Ulanishni tekshiring.")
+
         row = await get_settings(uid)
         return web.json_response(_serialize(row, user))
     except (ValueError, TypeError, KeyError) as exc:
@@ -250,3 +263,8 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     app.router.add_get("/privacy", privacy_policy)
     app.router.add_get("/api/miniapp", miniapp_settings)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
+    from miniapp_auth import auth_start, auth_code, auth_password, auth_cancel
+    app.router.add_post("/api/miniapp/auth/start", auth_start)
+    app.router.add_post("/api/miniapp/auth/code", auth_code)
+    app.router.add_post("/api/miniapp/auth/password", auth_password)
+    app.router.add_post("/api/miniapp/auth/cancel", auth_cancel)
