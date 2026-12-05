@@ -39,3 +39,11 @@ main{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(34px 
 @media(min-width:560px){main{padding-left:22px;padding-right:22px}.card{padding:19px}.hero{padding:25px 23px}}
 @media(prefers-color-scheme:dark){body{background:radial-gradient(ellipse at 50% -15%,#1d2a3d 0,transparent 42%),var(--bg)}.hero{background:linear-gradient(135deg,#17191d 0%,#202d40 100%)}.card{box-shadow:0 5px 18px #0002}.field input:focus,.field textarea:focus,.field select:focus{box-shadow:0 0 0 3px #6ea6f51c}.btn{box-shadow:0 5px 15px #0003}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.preview-line{margin-top:14px;padding:12px 14px;border-radius:13px;background:var(--soft);color:var(--muted);font-size:12px}
+.preview-line strong{display:block;margin-top:5px;color:var(--text);font-size:17px;letter-spacing:.2px}
+.template-list{display:grid;gap:8px;margin-top:13px}
+.template-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);font-size:13px}
+.template-item span{overflow-wrap:anywhere;min-width:0}
+.template-delete{border:0;border-radius:9px;padding:7px 9px;background:var(--soft);color:var(--blue);font:inherit;font-size:12px;font-weight:650;flex:none}
+#restore-name{margin-top:10px}
