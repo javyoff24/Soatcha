@@ -162,7 +162,7 @@ async def cancel(m: Message, state: FSMContext):
     await cleanup_client(m.from_user.id)
     await state.clear()
     await m.answer("Ulanish bekor qilindi.", reply_markup=ReplyKeyboardRemove())
-    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False))
+    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
 
 @router.message(Connect.phone)
 async def phone_received(m: Message, state: FSMContext):
@@ -197,17 +197,17 @@ async def phone_received(m: Message, state: FSMContext):
     except FloodWaitError as exc:
         await client.disconnect()
         await state.clear()
-        await m.answer(f"⏳ Juda ko‘p urinish bo‘ldi. {exc.seconds} soniyadan keyin qayta urinib ko‘ring.", reply_markup=main_menu(False))
+        await m.answer(f"⏳ Juda ko‘p urinish bo‘ldi. {exc.seconds} soniyadan keyin qayta urinib ko‘ring.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     except RPCError as exc:
         await client.disconnect()
         await state.clear()
         log.exception("Telegram send-code RPC error")
-        await m.answer(f"❌ Telegram kod yuborishni rad etdi ({type(exc).__name__}). API_ID/API_HASH sozlamalarini tekshiring.", reply_markup=main_menu(False))
+        await m.answer(f"❌ Telegram kod yuborishni rad etdi ({type(exc).__name__}). API_ID/API_HASH sozlamalarini tekshiring.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     except Exception as exc:
         await client.disconnect()
         await state.clear()
         log.exception("Telegram send-code failed")
-        await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False))
+        await m.answer(f"❌ Kod yuborilmadi ({type(exc).__name__}). Server logini tekshirish kerak.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
 
 @router.message(Command("format"), Connect.code)
 async def code_format_help(m: Message):
@@ -229,7 +229,7 @@ async def resend_code(m: Message, state: FSMContext):
     phone = data.get("phone")
     if not client or not phone:
         await state.clear()
-        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
+        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     try:
         sent = await client.send_code_request(phone)
         await state.update_data(phone_code_hash=sent.phone_code_hash)
@@ -317,7 +317,7 @@ async def password_received(m: Message, state: FSMContext):
     client = _clients.get(m.from_user.id)
     if not client:
         await state.clear()
-        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False))
+        return await m.answer("Ulanish sessiyasi tugagan. /start orqali qayta boshlang.", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
     try:
         await client.sign_in(password=password)
         await finish_connection(m, state, client)
@@ -378,4 +378,4 @@ async def logout(m: Message):
     await set_value("bio_enabled", 0, m.from_user.id)
     await set_value("bio_templates", "[]", m.from_user.id)
     await m.answer("🔒 Ulanish uzildi. Asl ism va bio tiklandi.", reply_markup=ReplyKeyboardRemove())
-    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False))
+    await m.answer("🏠 Bosh menyu", reply_markup=main_menu(False, m.from_user.id == ADMIN_ID))
