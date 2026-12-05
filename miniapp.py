@@ -127,7 +127,7 @@ async def miniapp_index(request):
 
 async def privacy_policy(request):
     policy_path = Path(__file__).resolve().parent / "privacy.html"
-    return web.FileResponse(policy_path, content_type="text/html", charset="utf-8")
+    return web.FileResponse(policy_path)
 
 
 async def miniapp_settings(request):
