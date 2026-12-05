@@ -15,11 +15,13 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from db import get_settings, set_value
 from services.userbot import userbot
+from fonts import FONTS
 
 log = logging.getLogger(__name__)
 ALLOWED_TIMEZONES = {
     "Asia/Tashkent", "Europe/Istanbul", "Europe/Moscow",
-    "Asia/Dubai", "Europe/London",
+    "Asia/Dubai", "Europe/London", "Asia/Almaty", "Asia/Yekaterinburg",
+    "America/New_York", "America/Los_Angeles",
 }
 
 
@@ -133,12 +135,17 @@ def _serialize(row, user):
         except (TypeError, ValueError):
             return []
     return {
-        "user": {
-            "first_name": str(user.get("first_name") or "")[:64],
-        },
+        "user": {"first_name": str(user.get("first_name") or "")[:64]},
         "connected": bool(row.get("session")),
+        "account_name": row.get("first_name") or "",
+        "last_name": row.get("last_name") or "",
+        "original_bio": row.get("original_bio") or "",
         "bio_text": row.get("bio_text") or "",
+        "bio_enabled": bool(row.get("bio_enabled")),
+        "bio_templates": list_field("bio_templates"),
         "clock_enabled": bool(row.get("clock_enabled")),
+        "separator": row.get("separator") or "|",
+        "font_name": row.get("font_name") or "plain",
         "timezone": row.get("timezone") or "Asia/Tashkent",
         "auto_reply_enabled": bool(row.get("auto_reply_enabled")),
         "auto_reply_mode": row.get("auto_reply_mode") or "both",
@@ -176,7 +183,8 @@ async def miniapp_save_settings(request):
         if not isinstance(body, dict):
             raise ValueError("Sozlamalar formati noto‘g‘ri.")
 
-        timezone = body.get("timezone", "Asia/Tashkent")
+        row = await get_settings(uid)
+        timezone = body.get("timezone", row.get("timezone") or "Asia/Tashkent")
         if timezone not in ALLOWED_TIMEZONES:
             raise ValueError("Vaqt mintaqasi ro‘yxatdan tanlanishi kerak.")
         try:
@@ -184,24 +192,109 @@ async def miniapp_save_settings(request):
         except ZoneInfoNotFoundError:
             raise ValueError("Vaqt mintaqasi mavjud emas.")
 
-        mode = body.get("auto_reply_mode", "both")
+        separator = body.get("separator", row.get("separator") or "|")
+        if separator not in ("|", "•", "—", "⏰"):
+            raise ValueError("Ajratgich noto‘g‘ri.")
+        font_name = body.get("font_name", row.get("font_name") or "plain")
+        if font_name not in FONTS:
+            raise ValueError("Raqam shriftini ro‘yxatdan tanlang.")
+
+        values = {"timezone": timezone, "separator": separator, "font_name": font_name}
+        if "clock_enabled" in body:
+            values["clock_enabled"] = bool(body["clock_enabled"])
+        for key, value in values.items():
+            await set_value(key, value, uid)
+
+        if body.get("restore_name"):
+            await set_value("clock_enabled", False, uid)
+            if not await userbot.update_profile(
+                uid, first_name=row.get("first_name") or "",
+                last_name=row.get("last_name") or "",
+            ):
+                await set_value("clock_enabled", bool(row.get("clock_enabled")), uid)
+                raise RuntimeError("Asl ismni tiklab bo‘lmadi. Qayta urinib ko‘ring.")
+        elif "clock_enabled" in body or any(k in body for k in ("timezone", "separator", "font_name")):
+            latest = await get_settings(uid)
+            if latest.get("clock_enabled"):
+                now_text = datetime.now(ZoneInfo(timezone)).strftime("%H:%M")
+                if not await userbot.update_clock(uid, now_text):
+                    raise RuntimeError("Ismga soatni qo‘llab bo‘lmadi. Telegram ulanishini tekshiring.")
+            elif "clock_enabled" in body and not body["clock_enabled"]:
+                if not await userbot.update_profile(
+                    uid, first_name=row.get("first_name") or "",
+                    last_name=row.get("last_name") or "",
+                ):
+                    raise RuntimeError("Soat o‘chirildi, lekin asl ismni tiklash muvaffaqiyatsiz.")
+
+        if "bio_templates" in body:
+            templates = body["bio_templates"]
+            if not isinstance(templates, list) or len(templates) > 5:
+                raise ValueError("Ko‘pi bilan 5 ta bio shablon qo‘shish mumkin.")
+            clean_templates = []
+            for item in templates:
+                if not isinstance(item, dict):
+                    raise ValueError("Bio shabloni formati noto‘g‘ri.")
+                kind = item.get("type")
+                template = str(item.get("template") or "").strip()
+                if kind not in ("ramadan", "newyear", "birthday", "annual", "fixed", "navruz"):
+                    raise ValueError("Bio shablon turi noto‘g‘ri.")
+                if not template or len(template) > 70 or "{days}" not in template:
+                    raise ValueError("Bio matnida {days} bo‘lishi va 70 belgidan oshmasligi kerak.")
+                clean = {"type": kind, "template": template}
+                if kind == "fixed":
+                    target = str(item.get("date") or "")
+                    datetime.strptime(target, "%Y-%m-%d")
+                    clean["date"] = target
+                elif kind in ("birthday", "annual"):
+                    month, day = int(item.get("month", 0)), int(item.get("day", 0))
+                    datetime(2024, month, day)
+                    clean.update({"month": month, "day": day})
+                clean_templates.append(clean)
+            await set_value("bio_templates", json.dumps(clean_templates, ensure_ascii=False), uid)
+            if "bio_enabled" in body:
+                await set_value("bio_enabled", bool(body["bio_enabled"]), uid)
+            latest = await get_settings(uid)
+            if latest.get("bio_enabled") and clean_templates:
+                from services.bio import refresh_bio
+                if not await refresh_bio(uid):
+                    raise RuntimeError("Bio shablonini Telegram profiliga yozib bo‘lmadi.")
+            elif not latest.get("bio_enabled"):
+                if not await userbot.update_profile(uid, about=row.get("original_bio") or ""):
+                    raise RuntimeError("Asl bio tiklanmadi. Telegram ulanishini tekshiring.")
+
+        if "bio_enabled" in body and "bio_templates" not in body:
+            enabled = bool(body["bio_enabled"])
+            await set_value("bio_enabled", enabled, uid)
+            if enabled:
+                from services.bio import refresh_bio
+                if not await refresh_bio(uid):
+                    await set_value("bio_enabled", False, uid)
+                    raise ValueError("Avval bio shablonini qo‘shing yoki bio’ni tekshiring.")
+            elif not await userbot.update_profile(uid, about=row.get("original_bio") or ""):
+                await set_value("bio_enabled", True, uid)
+                raise RuntimeError("Asl bio tiklanmadi.")
+
+        if "bio_text" in body:
+            bio_text = str(body.get("bio_text") or "").strip()
+            if len(bio_text) > 70:
+                raise ValueError("Telegram bio 70 belgidan oshmasligi kerak.")
+            if bio_text != (row.get("bio_text") or ""):
+                await set_value("bio_text", bio_text, uid)
+                await set_value("bio_enabled", False, uid)
+                if not await userbot.update_profile(uid, about=bio_text or row.get("original_bio") or ""):
+                    raise RuntimeError("Bio Telegram profiliga yozilmadi.")
+
+        mode = body.get("auto_reply_mode", row.get("auto_reply_mode") or "both")
         if mode not in ("manual", "schedule", "both"):
             raise ValueError("Auto Reply rejimi noto‘g‘ri.")
-
-        bio_text = str(body.get("bio_text") or "").strip()
-        if len(bio_text) > 70:
-            raise ValueError("Telegram bio 70 belgidan oshmasligi kerak.")
-
-        message = str(body.get("auto_reply_message") or "").strip()
+        message = str(body.get("auto_reply_message", row.get("auto_reply_message") or "")).strip()
         if len(message) > 4000:
             raise ValueError("Javob matni 4000 belgidan oshmasin.")
-
-        cooldown = int(body.get("auto_reply_cooldown_hours", 6))
+        cooldown = int(body.get("auto_reply_cooldown_hours", row.get("auto_reply_cooldown_hours", 6)))
         if not 0 <= cooldown <= 168:
             raise ValueError("Takrorlash oralig‘i 0–168 soat bo‘lishi kerak.")
-
-        exceptions = _safe_list(body.get("auto_reply_exceptions", []), 100, 64)
-        rules = body.get("auto_reply_rules", [])
+        exceptions = _safe_list(body.get("auto_reply_exceptions", json.loads(row.get("auto_reply_exceptions") or "[]")), 100, 64)
+        rules = body.get("auto_reply_rules", json.loads(row.get("auto_reply_rules") or "[]"))
         if not isinstance(rules, list) or len(rules) > 20:
             raise ValueError("Ko‘pi bilan 20 ta kalit so‘z qoidasi kiriting.")
         clean_rules = []
@@ -216,42 +309,30 @@ async def miniapp_save_settings(request):
             if not keywords or not reply or len(reply) > 1000:
                 raise ValueError("Kalit so‘z va javobni tekshiring (javob 1000 belgigacha).")
             clean_rules.append({"keywords": keywords, "reply": reply})
-
-        start = _time_value(body.get("auto_reply_start", "22:00"))
-        end = _time_value(body.get("auto_reply_end", "08:00"))
-
-        values = {
-            "clock_enabled": bool(body.get("clock_enabled")),
-            "timezone": timezone,
-            "auto_reply_enabled": bool(body.get("auto_reply_enabled")),
+        start_time = _time_value(body.get("auto_reply_start", row.get("auto_reply_start") or "22:00"))
+        end_time = _time_value(body.get("auto_reply_end", row.get("auto_reply_end") or "08:00"))
+        auto_values = {
+            "auto_reply_enabled": bool(body.get("auto_reply_enabled", row.get("auto_reply_enabled"))),
             "auto_reply_mode": mode,
-            "auto_reply_away": bool(body.get("auto_reply_away")),
+            "auto_reply_away": bool(body.get("auto_reply_away", row.get("auto_reply_away"))),
             "auto_reply_message": message,
-            "auto_reply_start": start,
-            "auto_reply_end": end,
+            "auto_reply_start": start_time,
+            "auto_reply_end": end_time,
             "auto_reply_cooldown_hours": cooldown,
-            "auto_reply_ignore_contacts": bool(body.get("auto_reply_ignore_contacts")),
+            "auto_reply_ignore_contacts": bool(body.get("auto_reply_ignore_contacts", row.get("auto_reply_ignore_contacts"))),
             "auto_reply_exceptions": json.dumps(exceptions, ensure_ascii=False),
             "auto_reply_rules": json.dumps(clean_rules, ensure_ascii=False),
         }
-        for key, value in values.items():
+        for key, value in auto_values.items():
             await set_value(key, value, uid)
 
-        if "bio_text" in body and bio_text != (await get_settings(uid)).get("bio_text", ""):
-            await set_value("bio_text", bio_text, uid)
-            await set_value("bio_enabled", False, uid)
-            about = bio_text if bio_text else (await get_settings(uid)).get("original_bio") or ""
-            if not await userbot.update_profile(uid, about=about):
-                raise RuntimeError("Bio Telegram profiliga yozilmadi. Ulanishni tekshiring.")
-
-        row = await get_settings(uid)
-        return web.json_response(_serialize(row, user))
+        updated = await get_settings(uid)
+        return web.json_response(_serialize(updated, user))
     except (ValueError, TypeError, KeyError) as exc:
         return web.json_response({"error": str(exc)}, status=400)
     except Exception:
         log.exception("Mini App settings save failed for user %s", uid)
         return web.json_response({"error": "Saqlashda server xatoligi. Keyinroq qayta urinib ko‘ring."}, status=500)
-
 
 def setup_miniapp_routes(app, bot_token, miniapp_path):
     app["bot_token"] = bot_token
