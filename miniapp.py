@@ -278,9 +278,11 @@ async def miniapp_save_settings(request):
             bio_text = str(body.get("bio_text") or "").strip()
             if len(bio_text) > 70:
                 raise ValueError("Telegram bio 70 belgidan oshmasligi kerak.")
-            if bio_text != (row.get("bio_text") or ""):
+            changed = bio_text != (row.get("bio_text") or "")
+            if changed:
                 await set_value("bio_text", bio_text, uid)
-                await set_value("bio_enabled", False, uid)
+            await set_value("bio_enabled", False, uid)
+            if changed or row.get("bio_enabled"):
                 if not await userbot.update_profile(uid, about=bio_text or row.get("original_bio") or ""):
                     raise RuntimeError("Bio Telegram profiliga yozilmadi.")
 
