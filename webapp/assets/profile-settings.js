@@ -8,7 +8,7 @@ const toast=s=>{const t=$('toast');t.textContent=s;t.classList.remove('hidden');
 const fail=s=>{const e=$('error');e.textContent=s;e.classList.remove('hidden')};
 const setSwitch=(id,on)=>{$(id).classList.toggle('on',!!on);$(id).setAttribute('aria-pressed',!!on)};
 const isOn=id=>$(id).classList.contains('on');
-const fonts={plain:'12:34',double:'𝟏𝟐:𝟑𝟒',circled:'①②:③④',sans:'𝟭𝟮:𝟯𝟰',super:'¹²:³⁴',sans_regular:'𝟣𝟤:𝟥𝟦',mono:'𝟷𝟸:𝟹𝟺',sub:'₁₂:₃₄',full:'１２:３４',arabic_indic:'١٢:٣٤',persian:'۱۲:۳۴'};
+const fonts={plain:'12:34',double:'𝟏𝟐:𝟑𝟒',circled:'①②:③④',sans:'𝟭𝟮:𝟯𝟰',super:'¹²:³⁴',sans_regular:'𝟣𝟤:𝟥𝟦',mono:'𝟷𝟸:𝟹𝟺',sub:'₁₂:₃₄',full:'１２:３４',negative:'❶❷:❸❹',parentheses:'⑴⑵:⑶⑷',double_circle:'⓵⓶:⓷⓸',outline:'𝟙𝟚:𝟛𝟜',arabic_indic:'١٢:٣٤',persian:'۱۲:۳۴',bengali:'১২:৩৪',devanagari:'१२:३४',thai:'๑๒:๓๔',myanmar:'၁၂:၃၄',khmer:'១២:៣៤',lao:'໑໒:໓໔',tibetan:'༡༢:༣༤',alt_circle:'⓵⓶:⓷⓸',bold_circle:'❶❷:❸❹',roman:'ⅠⅡ:ⅢⅣ'};
 const bioFonts=['plain','bold','italic','bold_italic','sans_bold','mono','double','script','fraktur','fullwidth','circled'];
 let templates=[];
 function preview(){ $('clock-preview').textContent='Ism '+$('clock-separator').value+' '+(fonts[$('clock-font').value]||'12:34') }
