@@ -125,6 +125,11 @@ async def miniapp_index(request):
     return web.FileResponse(request.app["miniapp_path"])
 
 
+async def privacy_policy(request):
+    policy_path = Path(__file__).resolve().parent / "privacy.html"
+    return web.FileResponse(policy_path, content_type="text/html", charset="utf-8")
+
+
 async def miniapp_settings(request):
     user = request["tg_user"]
     row = await get_settings(int(user["id"]))
@@ -212,5 +217,6 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     assets_dir = Path(miniapp_path).resolve().parent / "assets"
     app.router.add_static("/webapp/assets/", str(assets_dir), show_index=False)
     app.router.add_get("/app", miniapp_index)
+    app.router.add_get("/privacy", privacy_policy)
     app.router.add_get("/api/miniapp", miniapp_settings)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
