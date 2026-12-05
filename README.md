@@ -1,5 +1,8 @@
 # Soatcha
-Telegram profilingizdagi ismga jonli soat qo‘shish va bio sanagichlarini boshqarish boti.
+Telegram profilidagi ismga har daqiqada yangilanadigan soat qo‘shish va bio sanagichlarini boshqarish boti.
+
+## Foydalanuvchilar
+Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘z Telegram akkauntini ulaydi va faqat o‘z profil sozlamalarini boshqaradi. Telethon sessionlari foydalanuvchi ID bo‘yicha alohida saqlanadi va Fernet bilan shifrlanadi. Admin panel faqat `ADMIN_ID` egasiga ko‘rinadi.
 
 ## Ishga tushirish
 1. `.env.example` faylini `.env` ga nusxalang.
@@ -9,23 +12,14 @@ Telegram profilingizdagi ismga jonli soat qo‘shish va bio sanagichlarini boshq
 5. `python bot.py`
 
 ## Telegram akkauntini ulash
-Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Telefon raqami, Telegram tasdiqlash kodi va zarur bo‘lsa 2FA paroli so‘raladi. Kod/parol xabarlari o‘chirishga harakat qilinadi, logga yozilmaydi; session Fernet bilan shifrlanib SQLite’da saqlanadi. Faqat o‘zingiz ishonadigan bot/serverda foydalaning. Hech kimga kod yoki 2FA parolingizni bermang. /cancel ulanishni bekor qiladi.
+Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zingizning telefon raqamingizni contact orqali ulashing. Login kodi faqat botdagi raqamli inline tugmalar orqali kiritiladi; kodni chatga yozmang. Zarur bo‘lsa 2FA parolini kiriting. Session alohida shifrlanib saqlanadi. Hech kimga kod yoki 2FA parolingizni bermang.
 
-## Standart sozlamalar
-- Akkaunt ulangach profil soati avtomatik yoqiladi.
-- Vaqt mintaqasi: Asia/Tashkent.
-- Ajratgich: |, shrift: oddiy.
-- Bio sanagichlari foydalanuvchi tanlagandan keyin yoqiladi.
-
-## Bio shablonlari
-- Ramazon — Hijriy taqvim asosida keyingi 1-Ramazon sanasini hisoblaydi (mahalliy hilol e’lonidan farq qilishi mumkin).
-- Yangi yil — keyingi 1-yanvargacha.
-- Tug‘ilgan kun — foydalanuvchi kiritgan oy/kun.
-- Mustaqillik kuni — har yili 1-sentabr.
-- O‘z shablonim — `{days}` va sana: `Matn {days} kun qoldi | 2027-05-10`.
-
-## Buyruqlar
-/start — bosh menyu; /settings — sozlamalar; /biolist — sanagichlar; /bioclear — sanagichlarni tozalash; /logout — akkauntni uzish.
+## Funksiyalar
+- Soat har 60 soniyada, daqiqa chegarasiga mos ravishda yangilanadi.
+- Yangilash muvaffaqiyati va xatolari server logida qayd etiladi.
+- Vaqt mintaqasi, ajratgich va shrift tanlovida faol variant yonida ✅ belgisi turadi.
+- Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida.
+- Admin: `/admin` statistik panel, `/adminusers` foydalanuvchilar ro‘yxati.
 
 ## Render
-Build: `pip install -r requirements.txt`; Start: `python bot.py`. Doimiy SQLite ma’lumotlari uchun Persistent Disk kerak. Bitta instance ishlating.
+Build: `pip install -r requirements.txt`; Start: `python bot.py`. SQLite uchun Persistent Disk ulash tavsiya etiladi. Bir nechta instance ishga tushirmang: schedulerlar takrorlanishi mumkin. Public foydalanishda doimiy disk va zaxira nusxa zarur.
