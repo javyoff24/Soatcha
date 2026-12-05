@@ -4,22 +4,27 @@ Telegram profilidagi ismga har daqiqada yangilanadigan soat qo‘shish va bio sa
 ## Foydalanuvchilar
 Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘z Telegram akkauntini ulaydi va faqat o‘z profil sozlamalarini boshqaradi. Telethon sessionlari foydalanuvchi ID bo‘yicha alohida saqlanadi va Fernet bilan shifrlanadi. Admin panel faqat `ADMIN_ID` egasiga ko‘rinadi.
 
-## Ishga tushirish
+## Sozlash
 1. `.env.example` faylini `.env` ga nusxalang.
-2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID` qiymatlarini kiriting.
+2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID` va `DATABASE_URL` qiymatlarini kiriting.
 3. Fernet kaliti yarating: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
-4. `pip install -r requirements.txt`
-5. `python bot.py`
+4. `ENCRYPTION_KEY` ga yaratilgan kalitni kiriting.
+5. `pip install -r requirements.txt`
+6. `python bot.py`
+
+## Supabase PostgreSQL
+Supabase loyihasida **Connect → Session pooler** orqali connection string oling. Render Free IPv4 bilan ishlashi uchun Session Pooler manzilidan foydalaning (odatda port `5432`). `DATABASE_URL` qiymatini Render Environment Variables ichiga maxfiy qiymat sifatida kiriting. Parolni GitHub repository yoki chatga joylamang.
 
 ## Telegram akkauntini ulash
 Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zingizning telefon raqamingizni contact orqali ulashing. Login kodi faqat botdagi raqamli inline tugmalar orqali kiritiladi; kodni chatga yozmang. Zarur bo‘lsa 2FA parolini kiriting. Session alohida shifrlanib saqlanadi. Hech kimga kod yoki 2FA parolingizni bermang.
 
 ## Funksiyalar
 - Soat har 60 soniyada, daqiqa chegarasiga mos ravishda yangilanadi.
-- Yangilash muvaffaqiyati va xatolari server logida qayd etiladi.
+- Soat o‘chirilganda profil ismi asl holiga qaytariladi.
 - Vaqt mintaqasi, ajratgich va shrift tanlovida faol variant yonida ✅ belgisi turadi.
-- Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida.
+- Bio shablonlari: Ramazon, Yangi yil, tug‘ilgan kun, Mustaqillik kuni va maxsus sana.
+- Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida; shablonlarni alohida o‘chirish mumkin.
 - Admin: `/admin` statistik panel, `/adminusers` foydalanuvchilar ro‘yxati.
 
 ## Render
-Build: `pip install -r requirements.txt`; Start: `python bot.py`. SQLite uchun Persistent Disk ulash tavsiya etiladi. Bir nechta instance ishga tushirmang: schedulerlar takrorlanishi mumkin. Public foydalanishda doimiy disk va zaxira nusxa zarur.
+Build: `pip install -r requirements.txt`; Start: `python bot.py`. Bitta instance ishlating: schedulerlar takrorlanmasligi kerak. Render Free fayl tizimi doimiy emas, shu sababli SQLite ishlatilmaydi — foydalanuvchi sessionlari Supabase PostgreSQL’da saqlanadi. Render va Supabase Free tariflarida uyqu/vaqtinchalik pauza bo‘lishi mumkin; muntazam uptime ping faqat web servisni uyg‘oq tutishga yordam beradi, Supabase Free loyihasining pauza siyosatini bekor qilmaydi.
