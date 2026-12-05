@@ -47,3 +47,11 @@ main{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(34px 
 .template-item span{overflow-wrap:anywhere;min-width:0}
 .template-delete{border:0;border-radius:9px;padding:7px 9px;background:var(--soft);color:var(--blue);font:inherit;font-size:12px;font-weight:650;flex:none}
 #restore-name{margin-top:10px}
+
+/* Bio font chooser with real-time Unicode samples */
+.bio-font-options{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.bio-font-option{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.bio-font-option[aria-pressed="true"]{border-color:var(--blue);background:var(--soft);box-shadow:0 0 0 2px #2878e812}
+.bio-font-name{font-size:11px;font-weight:700;color:var(--muted)}
+.bio-font-sample{font-size:17px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+@media(min-width:480px){.bio-font-options{grid-template-columns:1fr 1fr}}
