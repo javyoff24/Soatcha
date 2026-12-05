@@ -72,13 +72,14 @@ def code_keyboard():
          InlineKeyboardButton(text="❌ Bekor qilish", callback_data="authcode:cancel")],
     ])
 
-def code_panel_text(count=0):
-    masked = " ".join(["●"] * count) if count else "—"
+def code_panel_text(code=""):
+    # Show the digits entered on the inline keypad instead of masking them.
+    visible_code = " ".join(code) if code else "—"
     return (
         "📩 <b>Telegram tasdiqlash kodi yuborildi</b>\n\n"
         "⚠️ <b>Kodni xabar qilib yozmang!</b> Telegram bunday kodni avtomatik bekor qiladi.\n"
         "Quyidagi raqamli tugmalar orqali kiriting.\n\n"
-        f"Kiritilgan raqamlar: {masked} ({count}/8)\n"
+        f"Kiritilgan raqamlar: <code>{visible_code}</code> ({len(code)}/8)\n"
         "Tugagach <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
@@ -189,7 +190,7 @@ async def phone_received(m: Message, state: FSMContext):
         await state.update_data(phone_code_hash=sent.phone_code_hash)
         await state.set_state(Connect.code)
         await state.update_data(code_buffer="")
-        await m.answer(code_panel_text(), reply_markup=code_keyboard())
+        await m.answer(code_panel_text(""), reply_markup=code_keyboard())
     except PhoneNumberInvalidError:
         await client.disconnect()
         await state.set_state(Connect.phone)
@@ -269,13 +270,13 @@ async def code_keypad(c: CallbackQuery, state: FSMContext):
         code += action[2]
         await state.update_data(code_buffer=code)
         await c.answer()
-        return await c.message.edit_text(code_panel_text(len(code)), reply_markup=code_keyboard())
+        return await c.message.edit_text(code_panel_text(code), reply_markup=code_keyboard())
 
     if len(action) == 2 and action[1] == "back":
         code = code[:-1]
         await state.update_data(code_buffer=code)
         await c.answer()
-        return await c.message.edit_text(code_panel_text(len(code)), reply_markup=code_keyboard())
+        return await c.message.edit_text(code_panel_text(code), reply_markup=code_keyboard())
 
     if len(action) == 2 and action[1] == "submit":
         return await verify_code_callback(c, state)
@@ -291,7 +292,7 @@ async def code_keypad(c: CallbackQuery, state: FSMContext):
             await state.update_data(phone_code_hash=sent.phone_code_hash, code_buffer="")
             await c.answer("Yangi kod so‘raldi.")
             return await c.message.edit_text(
-                code_panel_text(),
+                code_panel_text(""),
                 reply_markup=code_keyboard(),
             )
         except FloodWaitError as exc:
