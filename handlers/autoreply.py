@@ -40,7 +40,8 @@ async def show(c):
     await c.message.edit_text(
         "🤖 <b>Auto Reply</b>\n\n"
         "Shaxsiy xabarlarga siz belgilagan holat yoki jadvalda avtomatik javob beradi.\n"
-        "«Bandman» tugmasi qo‘lda boshqariladi; jadval esa mahalliy vaqt mintaqangizga amal qiladi.",
+        "«Bandman» tugmasi qo‘lda boshqariladi; jadval esa mahalliy vaqt mintaqangizga amal qiladi.\n\n"
+        "Eslatma: Telegram akkauntining haqiqiy online/offline holatini doimiy va ishonchli aniqlab bo‘lmaydi. Shu sabab «Bandman» rejimi qo‘lda yoqiladi.",
         reply_markup=auto_reply_menu(row),
     )
 
