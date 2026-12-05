@@ -11,7 +11,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN, ADMIN_ID
 from db import init_db, close_db
-from handlers import start, settings, connect
+from handlers import start, settings, connect, autoreply
 from services.clock import clock_loop
 from services.bio import bio_loop
 from services.userbot import userbot
@@ -34,7 +34,8 @@ async def main():
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dp = Dispatcher(storage=MemoryStorage())
-    dp.include_routers(start.router, settings.router, connect.router)
+    dp.include_routers(start.router, settings.router, connect.router, autoreply.router)
+    await userbot.restore_all()
 
     await bot.set_my_commands([
         BotCommand(command="start", description="Bosh menyu"),
@@ -42,6 +43,7 @@ async def main():
         BotCommand(command="bioadd", description="Bio sanagich qo‘shish"),
         BotCommand(command="biolist", description="Bio sanagichlar"),
         BotCommand(command="bioclear", description="Bio sanagichlarni tozalash"),
+        BotCommand(command="autoreply", description="Auto Reply sozlamalari"),
         BotCommand(command="logout", description="Ulanishni uzish"),
         BotCommand(command="resend", description="Yangi tasdiqlash kodi so‘rash"),
         BotCommand(command="format", description="Kodni qanday kiritish"),
