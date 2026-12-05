@@ -214,11 +214,10 @@ async def code_format_help(m: Message):
     if not owner(m.from_user.id):
         return
     await m.answer(
-        "🔢 <b>Kodni kiritish formati</b>\n\n"
-        "Faqat Telegram yuborgan eng oxirgi kodni yuboring.\n"
-        "Misol: <code>48291</code>\n"
-        "Faqat raqamlar, bo‘sh joysiz. + belgi yoki boshqa matn kerak emas.\n\n"
-        "Kod eskirgan bo‘lsa /resend ni bir marta yuboring."
+        "🔢 <b>Kodni xavfsiz kiritish</b>\\n\\n"
+        "Telegram yuborgan eng oxirgi kodni faqat shu chatdagi raqamli inline tugmalar orqali kiriting.\\n"
+        "Kodni xabar qilib yozmang — Telegram uni avtomatik bekor qilishi mumkin.\\n"
+        "Tasdiqlash uchun <b>✅ Tasdiqlash</b> tugmasini bosing."
     )
 
 @router.message(Command("resend"), Connect.code)
