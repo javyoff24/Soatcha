@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+from pathlib import Path
 
 from aiohttp import web
 from aiogram import Bot, Dispatcher
@@ -15,6 +16,7 @@ from handlers import start, settings, connect, autoreply
 from services.clock import clock_loop
 from services.bio import bio_loop
 from services.userbot import userbot
+from miniapp import setup_miniapp_routes
 
 logging.basicConfig(
     level=logging.INFO,
@@ -54,9 +56,14 @@ async def main():
     app = web.Application()
     app.router.add_get("/", health)
     app.router.add_get("/health", health)
+    setup_miniapp_routes(
+        app,
+        BOT_TOKEN,
+        str(Path(__file__).resolve().parent / "webapp" / "index.html"),
+    )
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "10000")))
+    site = web.TCPSite(app_runner=runner, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
     await site.start()
 
     tasks = [
