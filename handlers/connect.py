@@ -373,7 +373,7 @@ async def logout(m: Message):
             last_name=row.get("last_name") or "",
             about=row.get("original_bio") or "",
         )
-    await userbot.close()
+    await userbot.close(m.from_user.id)
     await clear_session(m.from_user.id)
     await set_value("clock_enabled", 0, m.from_user.id)
     await set_value("bio_enabled", 0, m.from_user.id)
