@@ -223,19 +223,3 @@ async def bio_delete(c:CallbackQuery):
         await refresh_bio(uid)
     await c.message.edit_text("📝 <b>Bio sanagichlar</b>\n"+("Shablonlar yo‘q." if not remaining else "Kerakli shablonni 🗑 tugmasi bilan o‘chiring."),reply_markup=bio_templates(remaining))
     await c.answer("Shablon o‘chirildi")
-
-@router.message(Command("biolist"))
-async def bio_list(m:Message):
-    items=json.loads((await get_settings(m.from_user.id))["bio_templates"] or "[]")
-    await m.answer("📝 Bio shablonlari: "+str(len(items)))
-
-@router.message(Command("bioclear"))
-async def bio_clear(m:Message):
-    uid=m.from_user.id
-    row=await get_settings(uid)
-    if row.get("session"):
-        ok=await userbot.update_profile(uid,about=row.get("original_bio") or "")
-        if not ok: return await m.answer("❌ Asl bio tiklanmadi. Sanagichlar saqlab qolindi.")
-    await set_value("bio_templates","[]",uid)
-    await set_value("bio_enabled",0,uid)
-    await m.answer("🧹 Bio sanagichlar tozalandi.")
