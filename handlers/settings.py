@@ -90,12 +90,27 @@ async def timezone_set(c:CallbackQuery):
 
 @router.callback_query(F.data=="bio")
 async def bio_toggle(c:CallbackQuery):
-    uid=c.from_user.id; row=await get_settings(uid)
-    if not row.get("session"): return await c.answer("Avval akkauntni ulang",show_alert=True)
-    enabled=0 if row["bio_enabled"] else 1
-    await set_value("bio_enabled",enabled,uid)
-    if enabled: await refresh_bio(uid)
-    await show(c); await c.answer("Bio sanagich yoqildi" if enabled else "Bio sanagich o‘chirildi")
+    uid=c.from_user.id
+    row=await get_settings(uid)
+    if not row.get("session"):
+        return await c.answer("Avval akkauntni ulang",show_alert=True)
+    if row["bio_enabled"]:
+        restored=await userbot.update_profile(uid,about=row.get("original_bio") or "")
+        if not restored:
+            return await c.answer("Asl bio tiklanmadi. Sanagich o‘chirilmagan.",show_alert=True)
+        await set_value("bio_enabled",0,uid)
+        notice="Bio sanagich o‘chirildi, asl bio tiklandi"
+    else:
+        items=json.loads(row["bio_templates"] or "[]")
+        if not items:
+            return await c.answer("Avval bio shablonini qo‘shing",show_alert=True)
+        await set_value("bio_enabled",1,uid)
+        if not await refresh_bio(uid):
+            await set_value("bio_enabled",0,uid)
+            return await c.answer("Bio yangilanmadi. Qayta urinib ko‘ring.",show_alert=True)
+        notice="Bio sanagich yoqildi"
+    await show(c)
+    await c.answer(notice)
 
 @router.callback_query(F.data.startswith("bioadd:"))
 async def bio_add(c:CallbackQuery,state:FSMContext):
