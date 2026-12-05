@@ -141,7 +141,7 @@ async def connect_start(c: CallbackQuery, state: FSMContext):
         return await c.answer("Ruxsat yo‘q", show_alert=True)
     row = await get_settings(c.from_user.id)
     if row.get("session"):
-        await c.message.answer("🟢 Telegram akkauntingiz allaqachon ulangan.", reply_markup=main_menu(True))
+        await c.message.answer("🟢 Telegram akkauntingiz allaqachon ulangan.", reply_markup=main_menu(True, c.from_user.id == ADMIN_ID))
         return await c.answer()
     await cleanup_client(c.from_user.id)
     await state.clear()
