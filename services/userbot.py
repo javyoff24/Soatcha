@@ -13,20 +13,22 @@ class UserbotManager:
         self.clients = {}
         self.locks = {}
     async def connect(self, user_id):
-        client = self.clients.get(user_id)
-        if client and client.is_connected():
+        lock = self.locks.setdefault(user_id, asyncio.Lock())
+        async with lock:
+            client = self.clients.get(user_id)
+            if client and client.is_connected():
+                return client
+            row = await get_settings(user_id)
+            raw = decrypt_session(row.get("session"))
+            if not raw:
+                return None
+            client = TelegramClient(StringSession(raw), API_ID, API_HASH)
+            await client.connect()
+            if not await client.is_user_authorized():
+                await client.disconnect()
+                return None
+            self.clients[user_id] = client
             return client
-        row = await get_settings(user_id)
-        raw = decrypt_session(row.get("session"))
-        if not raw:
-            return None
-        client = TelegramClient(StringSession(raw), API_ID, API_HASH)
-        await client.connect()
-        if not await client.is_user_authorized():
-            await client.disconnect()
-            return None
-        self.clients[user_id] = client
-        return client
     async def update_profile(self, user_id, **kwargs):
         client = await self.connect(user_id)
         if not client: return False
