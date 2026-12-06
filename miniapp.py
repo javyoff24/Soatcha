@@ -103,9 +103,8 @@ def validate_init_data(init_data: str, bot_token: str):
 @web.middleware
 async def miniapp_auth_middleware(request, handler):
     is_private_v1 = request.path.startswith("/api/v1/") and request.path not in ("/api/v1/", "/api/v1/openapi.json")
-    is_mcp = request.path == "/mcp" and request.method == "POST"
     is_key_management = request.path == "/api/v1/keys" or request.path.startswith("/api/v1/keys/")
-    if request.path.startswith("/api/miniapp") or is_private_v1 or is_mcp:
+    if request.path.startswith("/api/miniapp") or is_private_v1:
         user = None
         # Key creation/revocation must always originate from a verified Telegram Mini App.
         if not is_key_management:

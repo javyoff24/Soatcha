@@ -117,8 +117,15 @@ def _tool_result(value, is_error=False):
 async def _authenticated_user(request):
     user = request.get("tg_user")
     if user is None:
-        init_data = request.headers.get("X-Telegram-Init-Data", "")
-        user = validate_init_data(init_data, request.app.get("bot_token", ""))
+        from api_keys import request_api_key, authenticate_api_key
+        raw_key = request_api_key(request)
+        if raw_key:
+            user = await authenticate_api_key(raw_key)
+            if not user:
+                raise web.HTTPUnauthorized(text="API kalit noto‘g‘ri, muddati tugagan yoki bekor qilingan.")
+        else:
+            init_data = request.headers.get("X-Telegram-Init-Data", "")
+            user = validate_init_data(init_data, request.app.get("bot_token", ""))
     if await is_user_banned(int(user["id"])):
         raise PermissionError("Ushbu xizmatdan foydalanishingiz cheklangan.")
     return user

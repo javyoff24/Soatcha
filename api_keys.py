@@ -24,6 +24,7 @@ async def _ensure_table():
             revoked_at timestamptz
         )
     """)
+    await _db().execute("alter table public.api_keys enable row level security")
     await _db().execute("create index if not exists api_keys_owner_idx on public.api_keys(telegram_id) where revoked_at is null")
 
 def _hash(token):
@@ -31,7 +32,7 @@ def _hash(token):
 
 async def create_api_key(user_id, name="My integration", scopes=None, expires_in_days=90):
     await _ensure_table()
-    scopes = set(scopes or ["read", "write"])
+    scopes = set(["read", "write"] if scopes is None else scopes)
     if not scopes or scopes - SCOPES:
         raise ValueError("Scopes faqat read va write bo‘lishi mumkin.")
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
