@@ -42,6 +42,8 @@ def _active(row):
         row.get("auto_reply_start", "22:00"),
         row.get("auto_reply_end", "08:00"),
     )
+    if mode == "always":
+        return True
     if mode == "manual":
         return away
     if mode == "schedule":

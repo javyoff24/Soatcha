@@ -1,6 +1,6 @@
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from config import ADMIN_ID
 from keyboards import main_menu, settings_menu, back, bio_templates
 from db import get_settings, list_users
@@ -33,13 +33,25 @@ async def start(m:Message):
 @router.callback_query(F.data=="admin")
 async def admin_callback(c:CallbackQuery):
     if not is_admin(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
-    await c.message.edit_text(await admin_text(),reply_markup=back("home"))
+    await c.message.edit_text(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],
+        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],
+        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],
+        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
+    ]))
     await c.answer()
 
 @router.message(Command("admin"))
 async def admin_command(m:Message):
     if not is_admin(m.from_user.id): return
-    await m.answer(await admin_text(),reply_markup=back("home"))
+    await m.answer(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],
+        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],
+        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],
+        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
+    ]))
 
 @router.callback_query(F.data=="home")
 async def home(c:CallbackQuery):
@@ -83,13 +95,8 @@ async def templates(c:CallbackQuery):
 @router.message(Command("adminusers"))
 async def admin_users(m:Message):
     if not is_admin(m.from_user.id): return
-    users=await list_users()
-    if not users: return await m.answer("Hozircha foydalanuvchilar yo‘q.")
-    lines=[]
-    for item in users[:40]:
-        status="🟢 ulangan" if item["connected"] else "⚪️ ulanmagan"
-        lines.append(f"• <code>{item['user_id']}</code> — {status}")
-    await m.answer("👥 <b>Foydalanuvchilar</b>\n\n"+"\n".join(lines))
+    from handlers.admin import show_users
+    await show_users(m, 0)
 
 @router.message(Command("autoreply"))
 async def auto_reply_command(m: Message):

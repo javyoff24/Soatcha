@@ -28,6 +28,7 @@ DEFAULTS = {
     "auto_reply_ignore_contacts": False,
     "auto_reply_exceptions": "[]",
     "auto_reply_rules": "[]",
+    "admin_banned": False,
 }
 ALLOWED = set(DEFAULTS)
 
@@ -79,7 +80,8 @@ async def init_db():
             add column if not exists auto_reply_ignore_contacts boolean not null default false,
             add column if not exists auto_reply_exceptions jsonb not null default '[]'::jsonb,
             add column if not exists bio_font text not null default 'plain',
-            add column if not exists auto_reply_rules jsonb not null default '[]'::jsonb
+            add column if not exists auto_reply_rules jsonb not null default '[]'::jsonb,
+            add column if not exists admin_banned boolean not null default false
         """)
         await conn.execute("""
             create table if not exists public.auto_reply_logs (
@@ -178,7 +180,7 @@ async def set_value(key, value, user_id):
 async def list_users():
     rows = await _db().fetch("""
         select telegram_id as user_id, clock_enabled, bio_enabled,
-               created_at, updated_at, (session is not null) as connected
+               created_at, updated_at, (session is not null) as connected, admin_banned
         from public.users order by created_at desc
     """)
     return [dict(row) for row in rows]
@@ -237,3 +239,44 @@ async def auto_reply_stats(owner_id):
         int(owner_id),
     )
     return dict(row)
+
+
+async def is_user_banned(user_id):
+    await ensure_user(user_id)
+    return bool(await _db().fetchval(
+        "select admin_banned from public.users where telegram_id=$1", int(user_id)
+    ))
+
+
+async def set_user_banned(user_id, banned):
+    await ensure_user(user_id)
+    await _db().execute(
+        "update public.users set admin_banned=$1, updated_at=now() where telegram_id=$2",
+        bool(banned), int(user_id),
+    )
+
+
+async def log_admin_action(admin_id, action, target_id=None, details=""):
+    await _db().execute("""
+        create table if not exists public.admin_logs (
+            id bigserial primary key,
+            admin_id bigint not null,
+            action text not null,
+            target_id bigint,
+            details text not null default '',
+            created_at timestamptz not null default now()
+        )
+    """)
+    await _db().execute(
+        "insert into public.admin_logs(admin_id,action,target_id,details) values($1,$2,$3,$4)",
+        int(admin_id), str(action)[:80], int(target_id) if target_id is not None else None, str(details)[:500],
+    )
+
+
+async def list_admin_logs(limit=20):
+    await _db().execute("create table if not exists public.admin_logs (id bigserial primary key, admin_id bigint not null, action text not null, target_id bigint, details text not null default '', created_at timestamptz not null default now())")
+    rows = await _db().fetch(
+        "select admin_id, action, target_id, details, created_at from public.admin_logs order by id desc limit $1",
+        max(1, min(int(limit), 100)),
+    )
+    return [dict(row) for row in rows]
