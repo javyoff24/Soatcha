@@ -1,7 +1,7 @@
 (()=> {
 const $=id=>document.getElementById(id);
 const nav=$('bottom-nav');
-const pages=['home','studio','autoreply','settings'];
+const pages=['home','studio','autoreply','game','settings'];
 function showPage(name){
  if(!pages.includes(name))name='home';
  pages.forEach(page=>{
