@@ -308,7 +308,10 @@ async def attach_auto_reply(client, owner_id):
                 if message_id is not None:
                     state["message_ids"].add(message_id)
                 if text and len(state["messages"]) < MAX_BATCH_MESSAGES:
-                    state["messages"].append(text[:4000])
+                    used = sum(len(part) for part in state["messages"])
+                    remaining = MAX_BATCH_CHARS - used
+                    if remaining > 0:
+                        state["messages"].append(text[:min(4000, remaining)])
                 state["event"] = event
                 state["sender"] = sender
                 state["last_seen"] = now
