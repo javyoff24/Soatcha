@@ -102,7 +102,8 @@ def validate_init_data(init_data: str, bot_token: str):
 
 @web.middleware
 async def miniapp_auth_middleware(request, handler):
-    if request.path.startswith("/api/miniapp"):
+    is_private_v1 = request.path.startswith("/api/v1/") and request.path not in ("/api/v1/", "/api/v1/openapi.json")
+    if request.path.startswith("/api/miniapp") or is_private_v1:
         token = request.app.get("bot_token", "")
         init_data = request.headers.get("X-Telegram-Init-Data", "")
         user = validate_init_data(init_data, token)
@@ -493,6 +494,8 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     app.router.add_post("/api/miniapp/wordle/guess", miniapp_wordle_guess)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
     from miniapp_auth import auth_start, auth_code, auth_password, auth_cancel
+    from api_v1 import setup_api_v1_routes
+    setup_api_v1_routes(app)
     app.router.add_post("/api/miniapp/auth/start", auth_start)
     app.router.add_post("/api/miniapp/auth/code", auth_code)
     app.router.add_post("/api/miniapp/auth/password", auth_password)
