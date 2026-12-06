@@ -103,9 +103,11 @@ def api_docs(request):
   <main>
     <section class="notice">
       <strong>Authentication</strong>
-      Protected endpoints require the raw Telegram Mini App <code>initData</code> string in
-      <code>X-Telegram-Init-Data</code>. Use <code>Telegram.WebApp.initData</code>, not
-      <code>initDataUnsafe</code>. Keep this value private. Public schema: <code>/api/v1/openapi.json</code>.
+      Protected endpoints accept either the raw Telegram Mini App <code>initData</code> in
+      <code>X-Telegram-Init-Data</code> or a Soatcha API key in <code>Authorization: Bearer</code>.
+      Create and revoke keys inside Soatcha Mini App → Sozlamalar → API va MCP.
+      Use <code>Telegram.WebApp.initData</code>, never <code>initDataUnsafe</code>.
+      Public schema: <code>/api/v1/openapi.json</code>.
     </section>
     <div id="swagger-ui"></div>
     <footer>Soatcha API · <a href="/mcp/docs">MCP documentation</a></footer>
@@ -321,8 +323,9 @@ async def api_patch_bio(request):
         body = await request.json()
     except (json.JSONDecodeError, UnicodeDecodeError):
         return _error("Request body must be valid JSON.")
-    if not isinstance(body, dict) or not body or set(body) - {"bio_enabled","bio_font","bio_templates"}:
+    if not isinstance(body, dict) or not body or set(body) - {"bio_text","bio_enabled","bio_font","bio_templates"}:
         return _error("Provide valid bio settings only.")
+    request._read_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
     return await _save_using_existing_validation(request)
 
 
