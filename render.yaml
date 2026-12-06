@@ -19,5 +19,7 @@ services:
         generateValue: true
       - key: ADMIN_ID
         sync: false
-      - key: DB_PATH
-        value: soatcha.db
+      - key: DATABASE_URL
+        sync: false
+      - key: MINIAPP_URL
+        value: https://soatcha.onrender.com/app
