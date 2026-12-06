@@ -344,20 +344,24 @@ async def mcp_post(request):
 
 
 async def mcp_get(request):
-    return web.json_response({
-        "name": SERVER_INFO["name"],
-        "version": SERVER_INFO["version"],
-        "transport": "Stateless JSON-RPC over HTTP POST",
-        "endpoint": "/mcp",
-        "method": "POST",
-        "protocol_version": PROTOCOL_VERSION,
-        "documentation": "/mcp/docs",
-    })
+    """Serve the browser portal, while keeping protocol metadata for MCP clients."""
+    accept = request.headers.get("Accept", "")
+    if "application/json" in accept or "text/event-stream" in accept:
+        return web.json_response({
+            "name": SERVER_INFO["name"],
+            "version": SERVER_INFO["version"],
+            "transport": "Stateless JSON-RPC over HTTP POST",
+            "endpoint": "/mcp",
+            "method": "POST",
+            "protocol_version": PROTOCOL_VERSION,
+            "documentation": "/mcp",
+        })
+    from pathlib import Path
+    return web.FileResponse(Path(__file__).with_name("mcp_docs.html"))
 
 
 async def mcp_docs(request):
-    from pathlib import Path
-    return web.FileResponse(Path(__file__).with_name("mcp_docs.html"))
+    raise web.HTTPFound("/mcp")
 
 
 def setup_mcp_routes(app):
