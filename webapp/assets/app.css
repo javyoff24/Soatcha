@@ -459,3 +459,10 @@ body{padding-bottom:0!important}
  .wordle-tile.present,.wordle-key-row button.present{background:#e4b52f!important;border-color:#d5a31c!important;color:#18212b!important}
  .wordle-tile.absent,.wordle-key-row button.absent{background:#b94343!important;border-color:#a93636!important}
 }
+
+
+/* Compact Auto Reply delivery statistics */
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats-grid>div{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.stats-grid strong{font-size:24px;line-height:1.1;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
+.stats-grid span{font-size:11px;color:var(--muted)}
