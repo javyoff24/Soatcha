@@ -306,7 +306,7 @@ async def miniapp_save_settings(request):
                     raise RuntimeError("Bio Telegram profiliga yozilmadi.")
 
         mode = body.get("auto_reply_mode", row.get("auto_reply_mode") or "both")
-        if mode not in ("manual", "schedule", "both"):
+        if mode not in ("always", "manual", "schedule", "both"):
             raise ValueError("Auto Reply rejimi noto‘g‘ri.")
         message = str(body.get("auto_reply_message", row.get("auto_reply_message") or "")).strip()
         if len(message) > 4000:
