@@ -28,32 +28,32 @@ TOOLS = [
     },
     {
         "name": "soatcha_get_my_profile",
-        "description": "Get the authenticated Telegram user's basic Soatcha profile. Requires X-Telegram-Init-Data.",
+        "description": "Get the authenticated Telegram user's basic Soatcha profile. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "soatcha_get_my_settings",
-        "description": "Read the authenticated user's Soatcha clock, bio and auto-reply preferences. Requires X-Telegram-Init-Data.",
+        "description": "Read the authenticated user's Soatcha clock, bio and auto-reply preferences. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "soatcha_get_clock",
-        "description": "Read the authenticated user's clock settings. Requires X-Telegram-Init-Data.",
+        "description": "Read the authenticated user's clock settings. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "soatcha_get_auto_reply",
-        "description": "Read the authenticated user's auto-reply configuration. Requires X-Telegram-Init-Data.",
+        "description": "Read the authenticated user's auto-reply configuration. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "soatcha_get_auto_reply_stats",
-        "description": "Read auto-reply usage totals for the authenticated user. Requires X-Telegram-Init-Data.",
+        "description": "Read auto-reply usage totals for the authenticated user. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "soatcha_get_wordle_progress",
-        "description": "Read today's Wordle progress. Requires Telegram initData.",
+        "description": "Read today's Wordle progress. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
@@ -71,7 +71,7 @@ TOOLS = [
     },
     {
         "name": "soatcha_update_clock",
-        "description": "Update clock settings; only supplied fields change. Requires Telegram initData.",
+        "description": "Update clock settings; only supplied fields change. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type":"object","properties":{
             "clock_enabled":{"type":"boolean"},"timezone":{"type":"string"},
             "separator":{"type":"string","enum":["|","•","—","⏰"]},
@@ -80,10 +80,10 @@ TOOLS = [
     },
     {
         "name": "soatcha_update_auto_reply",
-        "description": "Update auto-reply settings; only supplied fields change. Requires Telegram initData.",
+        "description": "Update auto-reply settings; only supplied fields change. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type":"object","properties":{
-            "auto_reply_enabled":{"type":"boolean"},"auto_reply_mode":{"type":"string","enum":["both","private","groups"]},
-            "auto_reply_away":{"type":"boolean"},"auto_reply_message":{"type":"string","maxLength":500},
+            "auto_reply_enabled":{"type":"boolean"},"auto_reply_mode":{"type":"string","enum":["always","manual","schedule","both"]},
+            "auto_reply_away":{"type":"boolean"},"auto_reply_message":{"type":"string","maxLength":4000},
             "auto_reply_start":{"type":"string"},"auto_reply_end":{"type":"string"},
             "auto_reply_cooldown_hours":{"type":"integer","minimum":0,"maximum":168},
             "auto_reply_ignore_contacts":{"type":"boolean"},
@@ -93,7 +93,7 @@ TOOLS = [
     },
     {
         "name": "soatcha_submit_wordle_guess",
-        "description": "Submit a five-letter guess to today's Wordle. Requires Telegram initData.",
+        "description": "Submit a five-letter guess to today's Wordle. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
         "inputSchema": {"type":"object","properties":{"guess":{"type":"string","pattern":"^[a-zA-Z]{5}$"}},"required":["guess"],"additionalProperties":False},
     },
 ]
@@ -125,6 +125,10 @@ async def _authenticated_user(request):
                 raise web.HTTPUnauthorized(text="API kalit noto‘g‘ri, muddati tugagan yoki bekor qilingan.")
         else:
             init_data = request.headers.get("X-Telegram-Init-Data", "")
+            if not init_data:
+                raise web.HTTPUnauthorized(
+                    text="MCP shaxsiy amallari uchun Authorization: Bearer <Soatcha API key> yuboring. Kalitni Telegram ichidagi Soatcha → Sozlamalar → API va MCP bo‘limida yarating."
+                )
             user = validate_init_data(init_data, request.app.get("bot_token", ""))
     if await is_user_banned(int(user["id"])):
         raise PermissionError("Ushbu xizmatdan foydalanishingiz cheklangan.")
@@ -168,6 +172,8 @@ async def _call_tool(name, arguments, request):
             "available_tools": [item["name"] for item in TOOLS],
         }
 
+    if name not in {item["name"] for item in TOOLS}:
+        raise LookupError("Unknown tool.")
     user = await _authenticated_user(request)
     if user.get("_auth_method") == "api_key":
         from api_keys import require_scope
@@ -293,7 +299,7 @@ async def mcp_post(request):
             "protocolVersion": version,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
-            "instructions": "Soatcha MCP supports profile/settings reads, clock and auto-reply updates, and Wordle progress/guesses. Protected tools require fresh Telegram.WebApp.initData in X-Telegram-Init-Data.",
+            "instructions": "Soatcha MCP supports profile/settings reads, clock, bio and auto-reply updates, and Wordle progress/guesses. Protected tools accept Authorization: Bearer <Soatcha API key> or verified Telegram.WebApp.initData in X-Telegram-Init-Data. Create API keys in the Mini App settings.",
         }))
 
     if method == "notifications/initialized" or method == "notifications/cancelled":
@@ -314,7 +320,14 @@ async def mcp_post(request):
             result = await _call_tool(name, arguments, request)
             return web.json_response(_rpc_result(request_id, _tool_result(result)))
         except web.HTTPException as exc:
-            return web.json_response(_rpc_result(request_id, _tool_result({"error": exc.text or "Authentication failed."}, True)))
+            message = exc.text or "Authentication failed."
+            try:
+                decoded = json.loads(message)
+                if isinstance(decoded, dict):
+                    message = decoded.get("error") or decoded.get("message") or message
+            except (TypeError, ValueError):
+                pass
+            return web.json_response(_rpc_result(request_id, _tool_result({"error": message}, True)))
         except PermissionError as exc:
             return web.json_response(_rpc_result(request_id, _tool_result({"error": str(exc)}, True)))
         except LookupError:
