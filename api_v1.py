@@ -59,6 +59,81 @@ def api_index(request):
     })
 
 
+
+def api_docs(request):
+    """Serve the interactive Swagger UI for the versioned API."""
+    html = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Soatcha API — Documentation</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+  <style>
+    :root{color-scheme:light}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f7f8fa;color:#111827;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    .top{background:#111827;color:#fff;padding:28px max(22px,calc((100vw - 1120px)/2))}
+    .brand{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#a5b4fc;font-weight:700}
+    h1{font-size:clamp(27px,4vw,40px);margin:10px 0 8px;letter-spacing:-.04em}
+    .sub{color:#cbd5e1;margin:0;line-height:1.6}
+    .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .pill{border:1px solid #475569;border-radius:999px;padding:6px 11px;font-size:12px;color:#e2e8f0}
+    main{max-width:1120px;margin:24px auto;padding:0 16px 40px}
+    .notice{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:14px;line-height:1.6}
+    .notice strong{display:block;margin-bottom:3px}
+    .notice code{background:#f1f5f9;padding:2px 5px;border-radius:5px}
+    #swagger-ui{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 14px 18px;overflow:hidden}
+    .swagger-ui .topbar{display:none}
+    .swagger-ui .info{margin:22px 0}
+    .swagger-ui .scheme-container{background:#f8fafc;box-shadow:none;border-radius:8px}
+    footer{text-align:center;color:#64748b;font-size:12px;padding:18px}
+    @media(max-width:600px){.top{padding:24px 18px}main{padding:0 10px 28px}.swagger-ui{font-size:12px}.swagger-ui .opblock .opblock-summary{padding:8px}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">SOATCHA DEVELOPER</div>
+    <h1>API Documentation</h1>
+    <p class="sub">Integrate Soatcha features into your applications.</p>
+    <div class="meta"><span class="pill">REST API</span><span class="pill">v1.0.0</span><span class="pill">JSON over HTTPS</span></div>
+  </header>
+  <main>
+    <section class="notice">
+      <strong>Authentication</strong>
+      Protected endpoints require the raw Telegram Mini App <code>initData</code> string in
+      <code>X-Telegram-Init-Data</code>. Use <code>Telegram.WebApp.initData</code>, not
+      <code>initDataUnsafe</code>. Keep this value private. Public schema: <code>/api/v1/openapi.json</code>.
+    </section>
+    <div id="swagger-ui"></div>
+    <footer>Soatcha API · Documentation generated from the live OpenAPI specification</footer>
+  </main>
+  <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <script>
+    window.addEventListener("load", function () {
+      window.ui = SwaggerUIBundle({
+        url: "/api/v1/openapi.json",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        displayRequestDuration: true,
+        filter: true,
+        docExpansion: "list",
+        persistAuthorization: false,
+        tryItOutEnabled: true,
+        supportedSubmitMethods: ["get", "post", "patch", "put", "delete"]
+      });
+    });
+  </script>
+</body>
+</html>"""
+    return web.Response(
+        text=html,
+        content_type="text/html",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
 def api_openapi(request):
     spec = {
         "openapi": "3.1.0",
@@ -230,6 +305,7 @@ def setup_api_v1_routes(app):
     app.router.add_get("/api/v1", api_index)
     app.router.add_get("/api/v1/", api_index)
     app.router.add_get("/api/v1/openapi.json", api_openapi)
+    app.router.add_get("/api/docs", api_docs)
     app.router.add_get("/api/v1/me", api_me)
     app.router.add_get("/api/v1/settings", api_settings)
     app.router.add_patch("/api/v1/settings", api_patch_settings)
