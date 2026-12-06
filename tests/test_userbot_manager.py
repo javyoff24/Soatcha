@@ -38,6 +38,7 @@ class UserbotRecoveryTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch("services.userbot.get_settings", new=AsyncMock(return_value={"session": "encrypted"})),
             patch("services.userbot.decrypt_session", return_value="session-string"),
+            patch("services.userbot.StringSession", return_value="valid-session"),
             patch("services.userbot.TelegramClient", return_value=client),
             patch("services.userbot.clear_session", new=AsyncMock()) as clear,
             patch("services.userbot.set_value", new=AsyncMock()) as set_value,
@@ -62,6 +63,7 @@ class UserbotRecoveryTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch("services.userbot.get_settings", new=AsyncMock(return_value={"session": "encrypted"})),
             patch("services.userbot.decrypt_session", return_value="session-string"),
+            patch("services.userbot.StringSession", return_value="valid-session"),
             patch("services.userbot.TelegramClient", return_value=client) as factory,
         ):
             with self.assertRaises(OSError):
