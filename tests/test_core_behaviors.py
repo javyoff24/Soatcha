@@ -79,6 +79,22 @@ class WordleTests(unittest.TestCase):
         self.assertEqual(_wordle_answer(day), _wordle_answer(day))
         self.assertEqual(len(_wordle_answer(day)), 5)
 
+    def test_every_daily_answer_is_a_valid_five_letter_word(self):
+        import miniapp
+        answers = miniapp.WORDLE_ANSWERS.split()
+        self.assertTrue(answers)
+        self.assertEqual(len(answers), len(set(answers)))
+        for answer in answers:
+            self.assertRegex(answer, r"^[a-z]{5}$")
+            self.assertIn(answer, miniapp.WORDLE_ALLOWED)
+
+    def test_daily_answer_cycle_never_produces_invalid_length(self):
+        from datetime import timedelta
+        import miniapp
+        start = datetime(2026, 12, 6).date()
+        for offset in range(len(miniapp.WORDLE_ANSWERS.split()) * 2):
+            self.assertEqual(len(_wordle_answer(start + timedelta(days=offset))), 5)
+
 
 class MiniAppAuthTests(unittest.TestCase):
     token = "123456:TEST_TOKEN"
