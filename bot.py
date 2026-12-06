@@ -12,7 +12,7 @@ from aiogram import BaseMiddleware
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN, ADMIN_ID
-from db import init_db, close_db, is_user_banned
+from db import init_db, close_db, is_user_banned, acquire_bot_poll_lock, release_bot_poll_lock
 from handlers import start, settings, connect, autoreply
 from handlers import admin
 from services.clock import clock_loop
@@ -24,6 +24,19 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
+log = logging.getLogger(__name__)
+
+
+async def maintain_polling_lock(connection, dispatcher):
+    """Keep the PostgreSQL session lock alive and stop polling if it is lost."""
+    while True:
+        await asyncio.sleep(25)
+        try:
+            await connection.fetchval("select 1")
+        except Exception:
+            log.exception("Telegram polling lock connection was lost; stopping polling")
+            await dispatcher.stop_polling()
+            return
 
 
 class BanMiddleware(BaseMiddleware):
@@ -53,8 +66,6 @@ async def main():
     dp.include_routers(start.router, settings.router, connect.router, autoreply.router, admin.router)
     dp.message.outer_middleware(BanMiddleware())
     dp.callback_query.outer_middleware(BanMiddleware())
-    await userbot.restore_all()
-
     await bot.set_my_commands([
         BotCommand(command="start", description="Bosh menyu"),
         BotCommand(command="settings", description="Sozlamalar"),
@@ -81,16 +92,36 @@ async def main():
     site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "10000")))
     await site.start()
 
-    tasks = [
-        asyncio.create_task(clock_loop()),
-        asyncio.create_task(bio_loop()),
-    ]
+    polling_lock = None
+    lock_heartbeat = None
+    tasks = []
     try:
+        # Render may briefly overlap old/new instances during a deploy. Hold a
+        # session-level PostgreSQL lock so only one process polls Telegram.
+        log.info("Waiting for the single-instance Telegram polling lock")
+        polling_lock = await acquire_bot_poll_lock()
+        log.info("Acquired Telegram polling lock; restoring connected accounts")
+        await userbot.restore_all()
+        lock_heartbeat = asyncio.create_task(maintain_polling_lock(polling_lock, dp))
+        tasks = [
+            asyncio.create_task(clock_loop()),
+            asyncio.create_task(bio_loop()),
+        ]
         await dp.start_polling(bot)
     finally:
         for task in tasks:
             task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        if lock_heartbeat:
+            lock_heartbeat.cancel()
+            await asyncio.gather(lock_heartbeat, return_exceptions=True)
         await userbot.close()
+        if polling_lock is not None:
+            try:
+                await release_bot_poll_lock(polling_lock)
+            except Exception:
+                log.exception("Could not release Telegram polling lock cleanly")
         await close_db()
         await bot.session.close()
         await runner.cleanup()

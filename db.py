@@ -363,3 +363,25 @@ async def submit_wordle_guess(user_id, puzzle_date, guess, answer):
                 json.dumps(guesses, ensure_ascii=True), status, int(user_id), puzzle_date,
             )
             return {"guesses": guesses, "status": status, "accepted": True}
+
+
+# One PostgreSQL session-level advisory lock prevents overlapping Telegram
+# getUpdates pollers during Render rolling deployments or duplicate processes.
+BOT_POLL_LOCK_KEY = 73519482631057
+
+
+async def acquire_bot_poll_lock():
+    conn = await _db().acquire()
+    try:
+        await conn.execute("select pg_advisory_lock($1)", BOT_POLL_LOCK_KEY)
+        return conn
+    except Exception:
+        await _db().release(conn)
+        raise
+
+
+async def release_bot_poll_lock(conn):
+    try:
+        await conn.execute("select pg_advisory_unlock($1)", BOT_POLL_LOCK_KEY)
+    finally:
+        await _db().release(conn)

@@ -1,0 +1,144 @@
+import hashlib
+import hmac
+import json
+import os
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+from cryptography.fernet import Fernet
+
+os.environ.setdefault("BOT_TOKEN", "123456:TEST_TOKEN")
+os.environ.setdefault("API_ID", "1")
+os.environ.setdefault("API_HASH", "test-api-hash")
+os.environ.setdefault("ENCRYPTION_KEY", Fernet.generate_key().decode())
+os.environ.setdefault("ADMIN_ID", "1")
+os.environ.setdefault("DATABASE_URL", "postgresql://test:test@127.0.0.1:5432/test")
+
+from aiohttp import web
+from telethon.tl.types import UserStatusOffline, UserStatusOnline, UserStatusRecently
+
+from services.autoreply import _choose_response, _inside_schedule, _matches_exception, _owner_is_online
+from miniapp import _wordle_score, _wordle_answer, validate_init_data
+import db
+
+
+class AutoReplyTests(unittest.TestCase):
+    def test_overnight_schedule(self):
+        self.assertTrue(_inside_schedule(datetime(2026, 12, 6, 23, 30), "22:00", "08:00"))
+        self.assertTrue(_inside_schedule(datetime(2026, 12, 6, 7, 59), "22:00", "08:00"))
+        self.assertFalse(_inside_schedule(datetime(2026, 12, 6, 8, 0), "22:00", "08:00"))
+
+    def test_daytime_schedule_boundaries(self):
+        self.assertTrue(_inside_schedule(datetime(2026, 12, 6, 9, 0), "09:00", "17:00"))
+        self.assertFalse(_inside_schedule(datetime(2026, 12, 6, 17, 0), "09:00", "17:00"))
+        self.assertFalse(_inside_schedule(datetime(2026, 12, 6, 12, 0), "12:00", "12:00"))
+
+    def test_keyword_matching_uses_word_boundaries(self):
+        row = {"auto_reply_message": "Default", "auto_reply_rules": json.dumps([
+            {"keywords": ["hello", "hi"], "reply": "Greeting"}
+        ])}
+        self.assertEqual(_choose_response(row, "Say HELLO please"), "Greeting")
+        self.assertEqual(_choose_response(row, "helloworld"), "Default")
+
+    def test_exception_matches_username_and_id(self):
+        sender = SimpleNamespace(username="ExampleUser", id=98765)
+        self.assertTrue(_matches_exception(sender, ["@exampleuser"]))
+        self.assertTrue(_matches_exception(sender, ["98765"]))
+        self.assertFalse(_matches_exception(sender, ["other"]))
+
+    def test_only_explicit_offline_status_allows_reply(self):
+        class Client:
+            def __init__(self, status):
+                self.status = status
+            async def get_me(self):
+                return SimpleNamespace(status=self.status)
+
+        offline = UserStatusOffline(was_online=datetime.now(timezone.utc) - timedelta(minutes=2))
+        online = UserStatusOnline(expires=datetime.now(timezone.utc) + timedelta(minutes=5))
+        async def run():
+            self.assertFalse(await _owner_is_online(Client(offline)))
+            self.assertTrue(await _owner_is_online(Client(online)))
+            self.assertTrue(await _owner_is_online(Client(UserStatusRecently())))
+            self.assertTrue(await _owner_is_online(Client(None)))
+        import asyncio
+        asyncio.run(run())
+
+
+class WordleTests(unittest.TestCase):
+    def test_duplicate_letters_are_scored_once(self):
+        self.assertEqual(
+            _wordle_score("allee", "apple"),
+            ["correct", "present", "absent", "absent", "correct"],
+        )
+
+    def test_daily_answer_is_deterministic_and_five_letters(self):
+        day = datetime(2026, 12, 6).date()
+        self.assertEqual(_wordle_answer(day), _wordle_answer(day))
+        self.assertEqual(len(_wordle_answer(day)), 5)
+
+
+class MiniAppAuthTests(unittest.TestCase):
+    token = "123456:TEST_TOKEN"
+
+    def make_init_data(self, auth_date=None):
+        values = {
+            "auth_date": str(auth_date or int(time.time())),
+            "user": json.dumps({"id": 12345, "first_name": "Test"}, separators=(",", ":")),
+        }
+        secret = hmac.new(self.token.encode(), b"WebAppData", hashlib.sha256).digest()
+        check = "\n".join(f"{key}={value}" for key, value in sorted(values.items()))
+        values["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+        return urlencode(values)
+
+    def test_valid_init_data_returns_user(self):
+        user = validate_init_data(self.make_init_data(), self.token)
+        self.assertEqual(user["id"], 12345)
+
+    def test_expired_init_data_is_rejected(self):
+        expired = self.make_init_data(int(time.time()) - 90000)
+        with self.assertRaises(web.HTTPUnauthorized):
+            validate_init_data(expired, self.token)
+
+    def test_duplicate_init_data_fields_are_rejected(self):
+        valid = self.make_init_data()
+        with self.assertRaises(web.HTTPUnauthorized):
+            validate_init_data(valid + "&auth_date=" + str(int(time.time())), self.token)
+
+
+
+class PollingLockTests(unittest.IsolatedAsyncioTestCase):
+    async def test_postgres_polling_lock_is_released(self):
+        class FakeConnection:
+            def __init__(self):
+                self.queries = []
+            async def execute(self, query, *args):
+                self.queries.append((query, args))
+
+        class FakePool:
+            def __init__(self):
+                self.connection = FakeConnection()
+                self.released = False
+            async def acquire(self):
+                return self.connection
+            async def release(self, connection):
+                self.released = connection is self.connection
+
+        previous = db._pool
+        pool = FakePool()
+        db._pool = pool
+        try:
+            connection = await db.acquire_bot_poll_lock()
+            self.assertIs(connection, pool.connection)
+            self.assertIn("pg_advisory_lock", pool.connection.queries[0][0])
+            await db.release_bot_poll_lock(connection)
+            self.assertIn("pg_advisory_unlock", pool.connection.queries[1][0])
+            self.assertTrue(pool.released)
+        finally:
+            db._pool = previous
+
+
+if __name__ == "__main__":
+    unittest.main()

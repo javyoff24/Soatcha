@@ -43,7 +43,7 @@ function installCustomSelects(){
    item.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));close();trigger.focus()});
    menu.append(item);return item;
   });
-  function sync(){value.textContent=select.selectedOptions[0]?.textContent||'Tanlang';options.forEach(item=>{const active=item.dataset.value===select.value;item.setAttribute('aria-selected',String(active));item.classList.toggle('selected',active)})}
+  function sync(){value.textContent=select.selectedOptions[0]?.textContent||'Tanlang';options.forEach(item=>{const active=item.dataset.value===select.value;item.setAttribute('aria-selected',String(active));item.classList.toggle('selected',active)})}select._syncCustomSelect=sync;
   function open(){menu.hidden=false;trigger.setAttribute('aria-expanded','true');wrap.classList.add('open');const active=options.find(x=>x.dataset.value===select.value)||options[0];active?.focus()}
   function close(){menu.hidden=true;trigger.setAttribute('aria-expanded','false');wrap.classList.remove('open')}
   trigger.addEventListener('click',()=>menu.hidden?open():close());
@@ -67,7 +67,7 @@ function dateVisibility(){const kind=$('template-type').value;$('template-date-w
 async function saveTemplates(enabled){try{const r=await api({bio_templates:templates,bio_enabled:!!enabled&&templates.length>0});templates=r.bio_templates||templates;setSwitch('bio-switch',r.bio_enabled);renderTemplates();toast('Bio shablonlari saqlandi')}catch(e){fail(e.message);toast('Bio saqlanmadi')}}
 async function saveBioFont(){try{await api({bio_font:$('bio-font').value});renderBioFontOptions();toast('Bio shrift saqlandi')}catch(e){fail(e.message);toast('Bio shriftini saqlab bo‘lmadi')}}
 async function saveClock(){try{const r=await api({clock_enabled:isOn('clock-switch'),timezone:$('timezone').value,separator:$('clock-separator').value,font_name:$('clock-font').value});setSwitch('clock-switch',r.clock_enabled);preview();toast('Soat sozlamalari saqlandi')}catch(e){fail(e.message);toast('Soat sozlamalari saqlanmadi')}}
-async function init(){try{const d=await get();setSwitch('clock-switch',d.clock_enabled);$('clock-separator').value=d.separator||'|';$('clock-font').value=d.font_name||'plain';$('timezone').value=d.timezone||'Asia/Tashkent';$('bio-font').value=d.bio_font||'plain';renderBioFontOptions();setSwitch('bio-switch',d.bio_enabled);templates=Array.isArray(d.bio_templates)?d.bio_templates:[];preview();renderTemplates()}catch(e){fail(e.message)}}
+async function init(){try{const d=await get();setSwitch('clock-switch',d.clock_enabled);$('clock-separator').value=d.separator||'|';$('clock-font').value=d.font_name||'plain';$('timezone').value=d.timezone||'Asia/Tashkent';$('bio-font').value=d.bio_font||'plain';renderBioFontOptions();setSwitch('bio-switch',d.bio_enabled);templates=Array.isArray(d.bio_templates)?d.bio_templates:[];document.querySelectorAll('.field select').forEach(select=>select._syncCustomSelect?.());preview();renderTemplates()}catch(e){fail(e.message)}}
 $('clock-switch').addEventListener('click',()=>{setSwitch('clock-switch',!isOn('clock-switch'));saveClock()});
 ['clock-separator','clock-font','timezone'].forEach(id=>$(id).addEventListener('change',saveClock));
 $('clock-font').addEventListener('change',preview);$('clock-separator').addEventListener('change',preview);
@@ -87,6 +87,7 @@ $('add-template').addEventListener('click',async()=>{
 $('clear-templates').addEventListener('click',async()=>{templates=[];await saveTemplates(false)});
 $('save-bio').addEventListener('click',async()=>{const b=$('save-bio');try{b.disabled=true;b.textContent='Saqlanmoqda…';await api({bio_text:$('bio-text').value.trim(),bio_font:$('bio-font').value});setSwitch('bio-switch',false);toast('Bio saqlandi')}catch(e){fail(e.message)}finally{b.disabled=false;b.textContent='Bio’ni saqlash'}});
 installCustomSelects();
+window.addEventListener('soatcha:settings-loaded',()=>document.querySelectorAll('.field select').forEach(select=>select._syncCustomSelect?.()));
 dateVisibility();
 init();
 })();
