@@ -3,7 +3,7 @@ from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from config import ADMIN_ID
 from keyboards import main_menu, settings_menu, back, bio_templates
-from db import get_settings, list_users
+from db import get_settings, list_users, update_telegram_profile
 
 router=Router()
 def is_admin(uid): return uid==ADMIN_ID
@@ -22,6 +22,7 @@ async def admin_text():
 
 @router.message(CommandStart())
 async def start(m:Message):
+    await update_telegram_profile(m.from_user.id, m.from_user.first_name, m.from_user.last_name, m.from_user.username)
     row=await get_settings(m.from_user.id)
     connected=bool(row.get("session"))
     text=("👋 <b>Soatcha</b>ga xush kelibsiz!\n\n"
