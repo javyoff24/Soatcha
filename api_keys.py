@@ -32,12 +32,14 @@ def _hash(token):
 
 async def create_api_key(user_id, name="My integration", scopes=None, expires_in_days=90):
     await _ensure_table()
+    if scopes is not None and (not isinstance(scopes, (list, tuple, set)) or isinstance(scopes, str)):
+        raise ValueError("Scopes ro‘yxat ko‘rinishida bo‘lishi kerak.")
     scopes = set(["read", "write"] if scopes is None else scopes)
     if not scopes or scopes - SCOPES:
         raise ValueError("Scopes faqat read va write bo‘lishi mumkin.")
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
         raise ValueError("Kalit nomi 1–60 belgidan iborat bo‘lishi kerak.")
-    if expires_in_days is not None and (not isinstance(expires_in_days, int) or not 1 <= expires_in_days <= 365):
+    if expires_in_days is not None and (isinstance(expires_in_days, bool) or not isinstance(expires_in_days, int) or not 1 <= expires_in_days <= 365):
         raise ValueError("Muddati 1–365 kun oralig‘ida bo‘lishi kerak.")
     token = _PREFIX + secrets.token_urlsafe(32)
     prefix = token[:12]
@@ -76,7 +78,10 @@ async def revoke_api_key(user_id, key_id):
         update public.api_keys set revoked_at=now()
         where id=$1 and telegram_id=$2 and revoked_at is null
     """, int(key_id), int(user_id))
-    return result.endswith("1")
+    try:
+        return int(str(result).rsplit(" ", 1)[-1]) > 0
+    except (TypeError, ValueError):
+        return False
 
 async def authenticate_api_key(token):
     if not isinstance(token, str) or not token.startswith(_PREFIX) or len(token) > 128:
