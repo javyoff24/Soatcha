@@ -9,11 +9,12 @@
 <div id="loading" class="loader">Soatcha yuklanmoqda…</div>
 <div id="app" class="hidden">
 <header class="top"><div class="brand"><div class="logo" aria-label="Soatcha qish mavsumi">❄</div><div><h1>Soatcha</h1><p>Akkaunt boshqaruvi</p></div></div><div id="avatar" class="avatar">S</div></header>
-<section class="hero"><div class="eyebrow">❄ QISH MAVSUMI · BOSHQARUV PANELI</div><h2 id="greeting">Xush kelibsiz!</h2><p>Sozlamalaringizni bitta joydan oson boshqaring.</p><div class="status"><span class="dot"></span><span id="connection">Holat tekshirilmoqda</span></div></section>
+<section class="app-page" id="page-home"><section class="hero"><div class="eyebrow">❄ QISH MAVSUMI · BOSHQARUV PANELI</div><h2 id="greeting">Xush kelibsiz!</h2><p>Sozlamalaringizni bitta joydan oson boshqaring.</p><div class="status"><span class="dot"></span><span id="connection">Holat tekshirilmoqda</span></div></section>
 <div id="error" class="error hidden"></div>
 <div id="connect-card" class="card hidden"><div class="item-title">Telegram akkauntini ulang</div><div class="desc">O‘z telefon raqamingiz orqali xavfsiz ulaning. Tasdiqlash kodi va 2FA paroli tekshiruv uchun Telegram serveriga yuboriladi.</div><div class="field"><label>Telefon raqami</label><input id="login-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67"></div><button class="btn" id="login-start">Kodni yuborish</button><div id="login-step" class="hidden"><div class="field"><label id="login-label">Telegram kodi</label><input id="login-value" autocomplete="one-time-code" inputmode="numeric" placeholder="Tasdiqlash kodi"></div><button class="btn" id="login-submit">Tasdiqlash</button></div><button class="btn secondary hidden" id="login-cancel">Bekor qilish</button><div class="hint">Kodni hech kimga bermang. Faqat o‘zingizning akkauntingizni ulang.</div></div>
+</section>
 <div id="settings">
-<div class="section-title">Asosiy sozlamalar</div>
+<section class="app-page hidden" id="page-studio"><div class="page-heading"><span class="page-kicker">❄ PROFILE STUDIO</span><h2>Profilingizni bezang</h2><p>O‘zgarishlarni ko‘rib chiqing va Telegram profilingizga qo‘llang.</p></div><div class="section-title">Ism va soat</div>
 <section class="card">
 <div class="row"><div><div class="item-title">Ismga soat qo‘shish</div><div class="desc">Soatni yoqish yoki o‘chirish</div></div><button class="switch" id="clock-switch" aria-label="Soatni yoqish"></button></div>
 <div class="field"><label>Ajratgich</label><select id="clock-separator"><option value="|">| — tik chiziq</option><option value="•">• — nuqta</option><option value="—">— — uzun chiziq</option><option value="⏰">⏰ — soat belgisi</option></select></div>
@@ -35,7 +36,8 @@
 <button class="btn secondary" id="clear-templates">Barcha shablonlarni o‘chirish</button>
 </section>
 <div class="section-title">Qo‘lda bio</div><section class="card"><div class="row"><div><div class="item-title">Oddiy bio matni</div><div class="desc">Shablonlardan foydalanmasdan bio yozish</div></div><span class="counter" id="bio-count">0/70</span></div><div class="field"><textarea id="bio-text" maxlength="70" rows="2" placeholder="Bio matningiz..."></textarea></div><button class="btn" id="save-bio">Bio’ni saqlash</button></section>
-<div class="section-title">Auto Reply</div>
+<div class="preview-line bio-live-card"><span>Bio ko‘rinishi</span><strong id="bio-live-preview">Bio matningiz shu yerda ko‘rinadi</strong></div></section>
+<section class="app-page hidden" id="page-autoreply"><div class="page-heading"><span class="page-kicker">SMART REPLIES</span><h2>Auto Reply</h2><p>Avtomatik javoblar va maxsus qoidalarni boshqaring.</p></div><div class="section-title">Auto Reply</div>
 <section class="card"><div class="row"><div><div class="item-title">Avtomatik javob</div><div class="desc">Shaxsiy xabarlarga avtomatik javob yuborish</div></div><button class="switch" id="ar-switch" aria-label="Auto Reply"></button></div>
 <div class="tabs"><button class="tab" data-mode="always">Doim faol</button><button class="tab active" data-mode="both">Ikkalasi</button><button class="tab" data-mode="manual">Qo‘lda</button><button class="tab" data-mode="schedule">Jadval</button></div>
 <div class="row"><div><div class="item-title">Hozir bandman</div><div class="desc">Qo‘lda bandlik holatini yoqish</div></div><button class="switch" id="away-switch"></button></div>
@@ -47,7 +49,15 @@
 <div class="field"><label>Kalit so‘zli javoblar</label><textarea id="rules" placeholder="salom => Va alaykum assalom!&#10;narx => Narxlarni hozir yuboraman"></textarea><div class="hint">Har qator: kalit so‘z => javob. Bir nechta kalit so‘zni vergul bilan ajrating.</div></div>
 <button class="btn" id="save">O‘zgarishlarni saqlash</button>
 <div class="notice">Auto Reply faqat shaxsiy chatlarda ishlaydi. Telegram cheklovlariga rioya qilish uchun yuborish oralig‘i va istisnolarni sozlang.</div></section>
-<div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Tasdiqlash kodi va 2FA paroli faqat o‘zingiz boshlagan akkaunt ulash jarayonida kiritiladi. Ularni boshqa hech kimga bermang.</div></section>
-</div><div class="footer">Soatcha · Oddiy va qulay boshqaruv</div>
+</section>
+<section class="app-page hidden" id="page-settings"><div class="page-heading"><span class="page-kicker">SOATCHA</span><h2>Sozlamalar</h2><p>Akkaunt va maxfiylik sozlamalari.</p></div><div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Tasdiqlash kodi va 2FA paroli faqat o‘zingiz boshlagan akkaunt ulash jarayonida kiritiladi. Ularni boshqa hech kimga bermang.</div></section>
+</div></section>
+<nav class="bottom-nav hidden" id="bottom-nav" aria-label="Asosiy bo‘limlar">
+<button class="nav-item active" type="button" data-page="home"><span class="nav-icon">⌂</span><span>Bosh sahifa</span></button>
+<button class="nav-item" type="button" data-page="studio"><span class="nav-icon">✧</span><span>Studio</span></button>
+<button class="nav-item" type="button" data-page="autoreply"><span class="nav-icon">↗</span><span>Auto Reply</span></button>
+<button class="nav-item" type="button" data-page="settings"><span class="nav-icon">⚙</span><span>Sozlamalar</span></button>
+</nav>
+<div class="footer">Soatcha · Qish mavsumi</div>
 </div></main><div id="toast" class="toast hidden"></div>
-<script src="/webapp/assets/app.js" defer></script><script src="/webapp/assets/profile-settings.js" defer></script></body></html>
+<script src="/webapp/assets/app.js" defer></script><script src="/webapp/assets/profile-settings.js" defer></script><script src="/webapp/assets/navigation.js" defer></script></body></html>
