@@ -3,15 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f8fc">
-<meta name="description" content="Soatcha — Telegram profilingizni qulay boshqarish uchun yordamchi bot.">
+<meta name="theme-color" content="#101d2b">
+<meta name="description" content="Soatcha — Telegram profilingizni qishki, sodda va qulay boshqarish uchun yordamchi.">
 <title>Soatcha — Telegram yordamchisi</title>
 <style>
-:root{color-scheme:light;--bg:#f4f8fc;--ink:#14283d;--muted:#657b91;--blue:#2875b9;--line:rgba(104,145,181,.2);--glass:rgba(255,255,255,.72)}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 5%,#e3f1fc 0,transparent 42%),radial-gradient(ellipse at 90% 90%,#e7f2fb 0,transparent 38%),var(--bg);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
-main{width:min(100%,520px);text-align:center;padding:42px 30px 34px;border:1px solid var(--line);border-radius:28px;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:0 24px 80px rgba(38,77,112,.09)}
-.logo{width:64px;height:64px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid rgba(115,165,207,.3);border-radius:20px;background:linear-gradient(145deg,#fff,#eaf4fc);color:var(--blue);font-size:30px;box-shadow:inset 0 1px #fff,0 8px 24px rgba(60,112,158,.08)}
-.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:#6487a7}h1{font-size:34px;letter-spacing:-.04em;margin:10px 0 8px}p{margin:0 auto;color:var(--muted);line-height:1.65;font-size:15px;max-width:370px}.note{margin:28px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(238,246,252,.7);font-size:14px;color:#49647d}.button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border-radius:16px;background:var(--blue);color:white;text-decoration:none;font-weight:650;box-shadow:0 9px 22px rgba(40,117,185,.2);transition:transform .18s,background .18s}.button:active{transform:scale(.985)}.button:hover{background:#2168a7}.telegram{font-size:20px}.foot{margin-top:20px;font-size:12px;color:#8a9caf}@media(max-width:420px){main{padding:34px 22px 28px;border-radius:24px}h1{font-size:30px}}
+:root{color-scheme:dark;--bg:#0d1825;--ink:#edf6ff;--muted:#a8bbcf;--ice:#c5e2f8;--line:rgba(190,220,245,.2);--glass:rgba(24,48,70,.76);--blue:#82b5dc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;overflow-x:hidden;padding:24px 18px;background:radial-gradient(ellipse at 18% 8%,rgba(77,126,166,.28),transparent 42%),radial-gradient(ellipse at 90% 92%,rgba(69,111,148,.2),transparent 38%),linear-gradient(155deg,#14283b,#0b1521 72%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+body:before,body:after{content:"";position:fixed;inset:-20%;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 18%,#e6f5ff99 50%,transparent 60%),radial-gradient(2px 2px at 36% 62%,#d8edff88 50%,transparent 60%),radial-gradient(3px 3px at 76% 28%,#e6f5ff77 50%,transparent 60%),radial-gradient(2px 2px at 88% 78%,#d8edff88 50%,transparent 60%);background-size:310px 330px;opacity:.55}
+body:after{transform:translate(65px,90px);opacity:.25;background-size:420px 450px}
+main{position:relative;z-index:1;width:min(100%,520px);text-align:center;padding:40px 28px 28px;border:1px solid var(--line);border-radius:12px;background:var(--glass);backdrop-filter:blur(22px) saturate(125%);-webkit-backdrop-filter:blur(22px) saturate(125%);box-shadow:0 26px 90px #02091466,inset 0 1px #ffffff12}
+.logo{width:62px;height:62px;margin:0 auto 20px;display:grid;place-items:center;border:1px solid #b7d9f044;border-radius:10px;background:linear-gradient(145deg,#234563,#142c43);color:#e3f4ff;font-size:29px;box-shadow:inset 0 1px #ffffff18}
+.eyebrow{font-size:10px;letter-spacing:.17em;font-weight:750;color:#a9c8e2}
+h1{font-size:36px;letter-spacing:-.045em;margin:9px 0 8px}
+p{margin:0 auto;color:var(--muted);line-height:1.7;font-size:14px;max-width:370px}
+.note{margin:25px 0 17px;padding:14px 15px;border:1px solid var(--line);border-radius:8px;background:#d8edff0a;font-size:13px;line-height:1.6;color:#c7dced}
+.button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:0 18px;border:1px solid #a8cce8;border-radius:8px;background:linear-gradient(115deg,#668fb3,#83b3d7);color:#071522;text-decoration:none;font-weight:750;font-size:14px;box-shadow:0 9px 25px #4f84ad30;transition:transform .18s,filter .18s}
+.button:active{transform:scale(.985)}.button:hover{filter:brightness(1.07)}
+.telegram{font-size:19px}
+.foot{margin-top:20px;font-size:11px;color:#91a8bd}
+.foot a{color:#c2def4;text-decoration:none;border-bottom:1px solid #9bbbd055;padding-bottom:2px}
+.foot a:hover{color:#fff}
+.footline{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:9px}
+@media(max-width:420px){main{padding:34px 21px 25px;border-radius:10px}h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -23,7 +37,7 @@ main{width:min(100%,520px);text-align:center;padding:42px 30px 34px;border:1px s
 <p>Profilingizdagi soat, bio va avtomatik javoblarni bitta qulay joydan boshqaring.</p>
 <div class="note">Mini App va barcha boshqaruv imkoniyatlaridan foydalanish uchun avval Telegram botga kiring.</div>
 <a class="button" href="{{BOT_URL}}" rel="noopener"><span class="telegram" aria-hidden="true">➤</span> Telegram’da ochish</a>
-<div class="foot">Bot: {{BOT_USERNAME}} · Soatcha</div>
+<div class="foot">Bot: {{BOT_USERNAME}} · Soatcha<div class="footline"><a href="/privacy">Maxfiylik siyosati</a><span aria-hidden="true">·</span><span>Qish mavsumi</span></div></div>
 </main>
 </body>
 </html>
