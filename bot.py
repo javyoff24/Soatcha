@@ -13,7 +13,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN, ADMIN_ID
 from db import init_db, close_db, is_user_banned, acquire_bot_poll_lock, release_bot_poll_lock
-from handlers import start, settings, connect, autoreply, inline
+from handlers import start, settings, connect, autoreply, inline, api_keys
 from handlers import admin
 from services.clock import clock_loop
 from services.bio import bio_loop
@@ -63,7 +63,7 @@ async def main():
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dp = Dispatcher(storage=MemoryStorage())
-    dp.include_routers(start.router, settings.router, connect.router, autoreply.router, admin.router, inline.router)
+    dp.include_routers(start.router, settings.router, connect.router, autoreply.router, admin.router, inline.router, api_keys.router)
     dp.message.outer_middleware(BanMiddleware())
     dp.callback_query.outer_middleware(BanMiddleware())
     await bot.set_my_commands([
@@ -75,6 +75,8 @@ async def main():
         BotCommand(command="format", description="Kodni qanday kiritish"),
         BotCommand(command="admin", description="Admin panel (faqat admin)"),
         BotCommand(command="adminusers", description="Foydalanuvchilar (faqat admin)"),
+        BotCommand(command="apikey", description="MCP uchun API kalit yaratish"),
+        BotCommand(command="apikeys", description="API kalitlarni ko‘rish va bekor qilish"),
     ])
 
     app = web.Application()
