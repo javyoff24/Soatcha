@@ -430,3 +430,32 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
  .bottom-nav .nav-item:focus-visible{outline-color:#a9d4f4!important}
 }
 @media(prefers-reduced-motion:reduce){.bottom-nav,.bottom-nav .nav-item{transition:none!important}}
+
+
+/* Reliable viewport-fixed navigation in Telegram WebView */
+#app{animation:soatcha-app-in .32s ease both}
+@keyframes soatcha-app-in{from{opacity:0}to{opacity:1}}
+.bottom-nav{position:fixed!important;inset-inline:0!important;left:50%!important;right:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;width:min(590px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important;max-width:590px!important;min-height:66px!important;z-index:999!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important;contain:layout style!important}
+.bottom-nav .nav-item{min-width:0!important;overflow:visible!important;gap:4px!important;font-size:clamp(8px,2.45vw,10px)!important}
+.bottom-nav .nav-icon{width:21px!important;height:21px!important;display:grid!important;place-items:center!important;font-size:0!important;line-height:1!important}
+.bottom-nav .nav-icon svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav .nav-item.active .nav-icon svg{stroke-width:2.15}
+#app{transform:none!important;filter:none!important;perspective:none!important}
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+body{padding-bottom:0!important}
+@media(max-width:360px){.bottom-nav{width:calc(100vw - 10px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}.bottom-nav .nav-item{font-size:7.8px!important}.bottom-nav .nav-icon svg{width:18px;height:18px}}
+@media(prefers-reduced-motion:reduce){#app{animation:none!important}}
+
+/* Wordle feedback: strong, unmistakable three-state colors */
+.wordle-tile.correct,.wordle-key-row button.correct{background:#218653!important;border-color:#218653!important;color:#fff!important}
+.wordle-tile.present,.wordle-key-row button.present{background:#e4b52f!important;border-color:#d5a31c!important;color:#18212b!important}
+.wordle-tile.absent,.wordle-key-row button.absent{background:#c94b4b!important;border-color:#b83b3b!important;color:#fff!important;opacity:1!important}
+.wordle-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:0 auto 10px;color:var(--muted);font-size:10px;font-weight:650}
+.wordle-legend-item{display:inline-flex;align-items:center;gap:5px}
+.wordle-legend-dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+.wordle-legend-dot.correct{background:#218653}.wordle-legend-dot.present{background:#e4b52f}.wordle-legend-dot.absent{background:#c94b4b}
+@media(prefers-color-scheme:dark){
+ .wordle-tile.correct,.wordle-key-row button.correct{background:#238b5a!important;border-color:#238b5a!important}
+ .wordle-tile.present,.wordle-key-row button.present{background:#e4b52f!important;border-color:#d5a31c!important;color:#18212b!important}
+ .wordle-tile.absent,.wordle-key-row button.absent{background:#b94343!important;border-color:#a93636!important}
+}
