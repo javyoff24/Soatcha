@@ -274,6 +274,7 @@ async def log_admin_action(admin_id, action, target_id=None, details=""):
 
 
 async def list_admin_logs(limit=20):
+    await _db().execute("create table if not exists public.admin_logs (id bigserial primary key, admin_id bigint not null, action text not null, target_id bigint, details text not null default '', created_at timestamptz not null default now())")
     rows = await _db().fetch(
         "select admin_id, action, target_id, details, created_at from public.admin_logs order by id desc limit $1",
         max(1, min(int(limit), 100)),
