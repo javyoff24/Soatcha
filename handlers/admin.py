@@ -137,9 +137,7 @@ async def admin_toggle_ban(c: CallbackQuery):
     await set_user_banned(uid, banned)
     await log_admin_action(c.from_user.id, "ban" if banned else "unban", uid)
     await c.answer("Foydalanuvchi ban qilindi" if banned else "Ban bekor qilindi", show_alert=True)
-    # Refresh the user card
-    c.data = f"adm:user:{uid}:{page}"
-    await admin_user_detail(c)
+    await show_users(c, page)
 
 
 @router.callback_query(F.data.startswith("adm:dm:"))
