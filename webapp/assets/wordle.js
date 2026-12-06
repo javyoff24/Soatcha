@@ -7,6 +7,7 @@ if(!grid||!keyboard)return;
 let state={guesses:[],status:'playing',attempts:0,remaining:6};
 let current='',busy=false,loaded=false;
 const marks={correct:3,present:2,absent:1};
+const validMarks=new Set(['correct','present','absent']);
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 function api(path,method='GET',body){
  return fetch(path,{method,headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:body?JSON.stringify(body):undefined})
@@ -25,8 +26,8 @@ function makeGrid(){
 function paintKeyboard(){
  const keyStatus={};
  state.guesses.forEach(item=>item.word.split('').forEach((letter,index)=>{
-  const status=item.marks[index];
-  if(!keyStatus[letter]||marks[status]>marks[keyStatus[letter]])keyStatus[letter]=status;
+  const status=validMarks.has(item.marks?.[index])?item.marks[index]:null;
+  if(status&&(!keyStatus[letter]||marks[status]>marks[keyStatus[letter]]))keyStatus[letter]=status;
  }));
  keyboard.querySelectorAll('button[data-key]').forEach(button=>{
   const status=keyStatus[button.dataset.key];
@@ -40,7 +41,10 @@ function render(){
  state.guesses.forEach((item,row)=>{
   item.word.split('').forEach((letter,col)=>{
    const tile=grid.querySelector('[data-row="'+row+'"][data-col="'+col+'"]');
-   tile.textContent=letter.toUpperCase();tile.classList.add(item.marks[col]);
+   const status=validMarks.has(item.marks?.[col])?item.marks[col]:'';
+   tile.textContent=letter.toUpperCase();
+   if(status)tile.classList.add(status);
+   tile.setAttribute('aria-label',letter.toUpperCase()+': '+(status==='correct'?'to‘g‘ri joy':status==='present'?'boshqa joyda bor':status==='absent'?'so‘zda yo‘q':'tekshirilmagan'));
    if(!reduce.matches){tile.classList.add('reveal');tile.style.animationDelay=(col*90)+'ms';}
   });
  });
@@ -94,9 +98,9 @@ async function submit(){
  try{
   const data=await api('/api/miniapp/wordle/guess','POST',{guess});
   state={...data};render();
-  if(data.status==='won')message('To‘g‘ri! Bugungi so‘zni topdingiz.');
-  else if(data.status==='lost')message('Bugungi jumboq yakunlandi.');
-  else message('Yaxshi! Ranglarga qarab keyingi taxminni kiriting.');
+  if(data.status==='won')message('🟩 Ajoyib! Bugungi so‘zni topdingiz.');
+  else if(data.status==='lost')message('Bugungi jumboq yakunlandi. Qizil — bu harf so‘zda yo‘q.');
+  else message('🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · 🟥 So‘zda yo‘q');
  }catch(error){
   current=guess;updateCurrent();message(error.message,true);shake();
  }finally{busy=false;paintKeyboard();}
@@ -130,7 +134,7 @@ async function load(){
  try{
   const data=await api('/api/miniapp/wordle');
   state={...data};loaded=true;render();
-  if(state.status==='playing')message('So‘zni kiriting va ENTER bosing.');
+  if(state.status==='playing')message(state.guesses.length?'🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · 🟥 So‘zda yo‘q':'So‘zni kiriting va ENTER bosing.');
   else message(state.status==='won'?'Bugungi so‘zni topgansiz!':'Bugungi jumboq yakunlangan.');
  }catch(error){
   loaded=false;message(error.message||'O‘yinni yuklab bo‘lmadi.',true);
