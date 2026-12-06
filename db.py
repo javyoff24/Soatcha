@@ -88,6 +88,17 @@ async def init_db():
             add column if not exists telegram_phone text not null default ''
         """)
         await conn.execute("""
+            create table if not exists public.wordle_progress (
+                telegram_id bigint not null references public.users(telegram_id) on delete cascade,
+                puzzle_date date not null,
+                guesses jsonb not null default '[]'::jsonb,
+                status text not null default 'playing' check (status in ('playing','won','lost')),
+                updated_at timestamptz not null default now(),
+                primary key (telegram_id, puzzle_date)
+            )
+        """)
+        await conn.execute("alter table public.wordle_progress enable row level security")
+        await conn.execute("""
             create table if not exists public.auto_reply_logs (
                 owner_id bigint not null,
                 sender_id bigint not null,
@@ -295,4 +306,31 @@ async def update_telegram_profile(user_id, first_name="", last_name="", username
            updated_at=now() where telegram_id=$5""",
         str(first_name or "")[:64], str(last_name or "")[:64],
         str(username or "").lstrip("@")[:64], str(phone or "")[:32], int(user_id),
+    )
+
+
+async def get_wordle_progress(user_id, puzzle_date):
+    await ensure_user(user_id)
+    await _db().execute(
+        "insert into public.wordle_progress (telegram_id, puzzle_date) values ($1, $2) on conflict do nothing",
+        int(user_id), puzzle_date,
+    )
+    row = await _db().fetchrow(
+        "select guesses, status from public.wordle_progress where telegram_id=$1 and puzzle_date=$2",
+        int(user_id), puzzle_date,
+    )
+    data = dict(row)
+    guesses = data.get("guesses") or []
+    if isinstance(guesses, str):
+        guesses = json.loads(guesses)
+    data["guesses"] = guesses if isinstance(guesses, list) else []
+    return data
+
+
+async def save_wordle_progress(user_id, puzzle_date, guesses, status):
+    await _db().execute(
+        """update public.wordle_progress
+           set guesses=$1::jsonb, status=$2, updated_at=now()
+           where telegram_id=$3 and puzzle_date=$4""",
+        json.dumps(guesses, ensure_ascii=True), status, int(user_id), puzzle_date,
     )
