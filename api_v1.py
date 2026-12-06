@@ -95,9 +95,9 @@ def api_docs(request):
 <body>
   <header class="top">
     <div class="brand">SOATCHA DEVELOPER</div>
-    <h1>API Documentation</h1>
-    <p class="sub">Integrate Soatcha features into your applications.</p>
-    <div class="meta"><span class="pill">REST API</span><span class="pill">v1.0.0</span><span class="pill">JSON over HTTPS</span></div>
+    <h1>Soatcha API</h1>
+    <p class="sub">Soatcha profilingiz, soat, bio, auto-reply va Wordle funksiyalarini REST API orqali boshqaring.</p>
+    <div class="meta"><span class="pill">REST API</span><span class="pill">v1.0.0</span><span class="pill">JSON over HTTPS</span><span class="pill"><a style="color:white" href="/mcp/docs">MCP docs ↗</a></span></div>
   </header>
   <main>
     <section class="notice">
@@ -107,7 +107,7 @@ def api_docs(request):
       <code>initDataUnsafe</code>. Keep this value private. Public schema: <code>/api/v1/openapi.json</code>.
     </section>
     <div id="swagger-ui"></div>
-    <footer>Soatcha API · Documentation generated from the live OpenAPI specification</footer>
+    <footer>Soatcha API · <a href="/mcp/docs">MCP documentation</a></footer>
   </main>
   <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
   <script>
@@ -140,7 +140,7 @@ def api_openapi(request):
         "info": {
             "title": "Soatcha API",
             "version": API_VERSION,
-            "description": "Soatcha Telegram Mini App API. User routes require valid Telegram initData.",
+            "description": "Soatcha REST API. Protected routes require Telegram.WebApp.initData in X-Telegram-Init-Data. See /mcp/docs for MCP integration.",
         },
         "servers": [{"url": "https://soatcha.onrender.com/api/v1"}],
         "components": {"securitySchemes": {
@@ -166,6 +166,10 @@ def api_openapi(request):
                 "patch": {"summary": "Update auto-reply settings", "responses": {"200": {"description": "Updated auto-reply"}}},
             },
             "/auto-reply/stats": {"get": {"summary": "Get auto-reply statistics", "responses": {"200": {"description": "Statistics"}}}},
+            "/bio": {
+                "get": {"summary": "Get bio settings and templates", "responses": {"200": {"description": "Bio settings"}}},
+                "patch": {"summary": "Update bio settings and templates", "responses": {"200": {"description": "Updated bio settings"}, "400": {"description": "Validation error"}}}
+            },
             "/wordle": {"get": {"summary": "Get today's word puzzle progress", "responses": {"200": {"description": "Puzzle progress"}}}},
             "/wordle/guess": {"post": {"summary": "Submit a word puzzle guess", "responses": {"200": {"description": "Updated puzzle"}, "400": {"description": "Invalid guess"}}}},
         },
@@ -291,6 +295,26 @@ async def api_patch_auto_reply(request):
     return await _save_using_existing_validation(request)
 
 
+async def api_bio(request):
+    row = await get_settings(int(request["tg_user"]["id"]))
+    return _ok({
+        "enabled": bool(row.get("bio_enabled")),
+        "text": row.get("bio_text") or "",
+        "font": row.get("bio_font") or "plain",
+        "templates": _json_list(row.get("bio_templates")),
+    })
+
+
+async def api_patch_bio(request):
+    try:
+        body = await request.json()
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return _error("Request body must be valid JSON.")
+    if not isinstance(body, dict) or not body or set(body) - {"bio_enabled","bio_font","bio_templates"}:
+        return _error("Provide valid bio settings only.")
+    return await _save_using_existing_validation(request)
+
+
 async def api_auto_reply_stats(request):
     stats = await auto_reply_stats(int(request["tg_user"]["id"]))
     return _ok({
@@ -314,5 +338,7 @@ def setup_api_v1_routes(app):
     app.router.add_get("/api/v1/auto-reply", api_auto_reply)
     app.router.add_patch("/api/v1/auto-reply", api_patch_auto_reply)
     app.router.add_get("/api/v1/auto-reply/stats", api_auto_reply_stats)
+    app.router.add_get("/api/v1/bio", api_bio)
+    app.router.add_patch("/api/v1/bio", api_patch_bio)
     app.router.add_get("/api/v1/wordle", miniapp_wordle)
     app.router.add_post("/api/v1/wordle/guess", miniapp_wordle_guess)

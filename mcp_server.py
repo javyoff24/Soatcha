@@ -14,7 +14,7 @@ from db import (
     get_settings,
     auto_reply_stats,
     is_user_banned,
-    get_wordle_progress,
+    get_wordle_progress, submit_wordle_guess,
 )
 
 log = logging.getLogger(__name__)
@@ -54,8 +54,35 @@ TOOLS = [
     },
     {
         "name": "soatcha_get_wordle_progress",
-        "description": "Read today's Soatcha Wordle progress for the authenticated user. Requires X-Telegram-Init-Data.",
+        "description": "Read today's Wordle progress. Requires Telegram initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "soatcha_update_clock",
+        "description": "Update clock settings; only supplied fields change. Requires Telegram initData.",
+        "inputSchema": {"type":"object","properties":{
+            "clock_enabled":{"type":"boolean"},"timezone":{"type":"string"},
+            "separator":{"type":"string","enum":["|","•","—","⏰"]},
+            "font_name":{"type":"string"},"restore_name":{"type":"boolean"}
+        },"additionalProperties":False},
+    },
+    {
+        "name": "soatcha_update_auto_reply",
+        "description": "Update auto-reply settings; only supplied fields change. Requires Telegram initData.",
+        "inputSchema": {"type":"object","properties":{
+            "auto_reply_enabled":{"type":"boolean"},"auto_reply_mode":{"type":"string","enum":["both","private","groups"]},
+            "auto_reply_away":{"type":"boolean"},"auto_reply_message":{"type":"string","maxLength":500},
+            "auto_reply_start":{"type":"string"},"auto_reply_end":{"type":"string"},
+            "auto_reply_cooldown_hours":{"type":"integer","minimum":0,"maximum":168},
+            "auto_reply_ignore_contacts":{"type":"boolean"},
+            "auto_reply_exceptions":{"type":"array","items":{"type":"string"},"maxItems":100},
+            "auto_reply_rules":{"type":"array","maxItems":30}
+        },"additionalProperties":False},
+    },
+    {
+        "name": "soatcha_submit_wordle_guess",
+        "description": "Submit a five-letter guess to today's Wordle. Requires Telegram initData.",
+        "inputSchema": {"type":"object","properties":{"guess":{"type":"string","pattern":"^[a-zA-Z]{5}$"}},"required":["guess"],"additionalProperties":False},
     },
 ]
 
@@ -83,9 +110,32 @@ async def _authenticated_user(request):
     return user
 
 
+class _ToolRequest:
+    def __init__(self, user, body):
+        self.user, self.body = user, body
+    def __getitem__(self, key):
+        if key == "tg_user":
+            return self.user
+        raise KeyError(key)
+    async def json(self):
+        return self.body
+
+
+async def _apply_settings(user, body):
+    from miniapp import miniapp_save_settings
+    response = await miniapp_save_settings(_ToolRequest(user, body))
+    try:
+        result = json.loads(response.body.decode("utf-8"))
+    except Exception:
+        result = {}
+    if response.status >= 400:
+        raise ValueError(result.get("error") or result.get("message") or "Settings update failed.")
+    return result
+
+
 async def _call_tool(name, arguments, request):
-    if arguments:
-        raise ValueError("This tool does not accept arguments.")
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be an object.")
     if name == "soatcha_api_info":
         return {
             "name": "Soatcha",
@@ -98,6 +148,28 @@ async def _call_tool(name, arguments, request):
         }
 
     user = await _authenticated_user(request)
+    if name == "soatcha_update_clock":
+        allowed = {"clock_enabled","timezone","separator","font_name","restore_name"}
+        if not arguments or set(arguments) - allowed:
+            raise ValueError("Provide valid clock fields only.")
+        return await _apply_settings(user, arguments)
+    if name == "soatcha_update_auto_reply":
+        allowed = {"auto_reply_enabled","auto_reply_mode","auto_reply_away","auto_reply_message",
+            "auto_reply_start","auto_reply_end","auto_reply_cooldown_hours","auto_reply_ignore_contacts",
+            "auto_reply_exceptions","auto_reply_rules"}
+        if not arguments or set(arguments) - allowed:
+            raise ValueError("Provide valid auto-reply fields only.")
+        return await _apply_settings(user, arguments)
+    if name == "soatcha_submit_wordle_guess":
+        guess = str(arguments.get("guess") or "").strip().lower()
+        from miniapp import _wordle_day, _wordle_answer, _wordle_payload, WORDLE_ALLOWED
+        if len(guess) != 5 or guess not in WORDLE_ALLOWED:
+            raise ValueError("Guess must be a valid five-letter word.")
+        day = _wordle_day()
+        progress = await submit_wordle_guess(int(user["id"]), day, guess, _wordle_answer(day))
+        return _wordle_payload(progress, day)
+    if name not in {item["name"] for item in TOOLS}:
+        raise LookupError("Unknown tool.")
     uid = int(user["id"])
     row = await get_settings(uid)
 
@@ -184,7 +256,7 @@ async def mcp_post(request):
             "protocolVersion": version,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
-            "instructions": "Soatcha MCP is read-only. User tools require X-Telegram-Init-Data with fresh Telegram.WebApp.initData. Use soatcha_api_info without authentication.",
+            "instructions": "Soatcha MCP supports profile/settings reads, clock and auto-reply updates, and Wordle progress/guesses. Protected tools require fresh Telegram.WebApp.initData in X-Telegram-Init-Data.",
         }))
 
     if method == "notifications/initialized" or method == "notifications/cancelled":
@@ -229,10 +301,16 @@ async def mcp_get(request):
         "endpoint": "/mcp",
         "method": "POST",
         "protocol_version": PROTOCOL_VERSION,
-        "documentation": "/api/docs",
+        "documentation": "/mcp/docs",
     })
 
 
+async def mcp_docs(request):
+    from pathlib import Path
+    return web.FileResponse(Path(__file__).with_name("mcp_docs.html"))
+
+
 def setup_mcp_routes(app):
+    app.router.add_get("/mcp/docs", mcp_docs)
     app.router.add_post("/mcp", mcp_post)
     app.router.add_get("/mcp", mcp_get)

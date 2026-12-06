@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Soatcha MCP — Hujjatlar</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#687386;--line:#e4e8ef;--blue:#2563eb}*{box-sizing:border-box}
+body{margin:0;background:#f6f8fb;color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#101827;color:white;padding:38px max(20px,calc((100vw - 960px)/2))}header small{color:#9db9ff;font-weight:700;letter-spacing:.16em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.04em;margin:12px 0}header p{color:#cbd5e1;max-width:680px}
+main{max-width:960px;margin:26px auto;padding:0 16px 50px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0}
+h2{font-size:21px;margin:0 0 12px}p{color:#465166;margin:7px 0}code,pre{font-family:ui-monospace,Consolas,monospace}code{background:#f0f3f8;border-radius:5px;padding:2px 5px;overflow-wrap:anywhere}
+pre{background:#111827;color:#e5e7eb;padding:14px;border-radius:10px;overflow:auto;font-size:13px}a{color:var(--blue);text-decoration:none}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border:0}.item strong{font-family:ui-monospace,monospace}
+.tag{font-size:11px;background:#eef2f7;border-radius:99px;padding:3px 8px;margin-left:6px;color:#52627a}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(max-width:600px){header{padding:28px 18px}main{padding:0 10px 32px}.panel{padding:15px}}
+</style></head><body>
+<header><small>SOATCHA · DEVELOPER</small><h1>MCP documentation</h1><p>Soatcha’ni Claude, ChatGPT, Cursor va boshqa MCP mijozlariga ulang. AI profilingizni o‘qishi va ruxsat etilgan sozlamalarni boshqarishi mumkin.</p></header>
+<main>
+<section class="panel"><h2>Ulanish</h2><p><b>Server URL</b></p><pre>https://soatcha.onrender.com/mcp</pre><p>Transport: MCP Streamable HTTP · JSON-RPC 2.0 · Protocol 2025-03-26.</p>
+<p>Himoyalangan vositalar uchun <code>X-Telegram-Init-Data</code> headerida yangilangan raw <code>Telegram.WebApp.initData</code> yuboriladi. <code>initDataUnsafe</code> ishlatmang. Bot token yoki Telegram session qiymatlarini AI’ga bermang.</p>
+<p>Claude URL-only ulanishi ushbu Telegram headerini o‘zi hosil qilmaydi. Shu sababli oddiy Claude ulanishida public <code>soatcha_api_info</code> ishlaydi; shaxsiy vositalar header yubora oladigan MCP client talab qiladi.</p></section>
+<section class="panel"><h2>Tools</h2>
+<div class="item"><strong>soatcha_api_info</strong><span class="tag">public</span><p>API, MCP, OpenAPI va docs manzillari.</p></div>
+<div class="item"><strong>soatcha_get_my_profile</strong><span class="tag">read</span><p>Telegram profilingiz va ulanish holati.</p></div>
+<div class="item"><strong>soatcha_get_my_settings</strong><span class="tag">read</span><p>Shaxsiy Soatcha sozlamalari.</p></div>
+<div class="item"><strong>soatcha_get_clock</strong><span class="tag">read</span><p>Soat, timezone, separator va shrift.</p></div>
+<div class="item"><strong>soatcha_update_clock</strong><span class="tag">write</span><p>Soat sozlamalarini qisman yangilash; mavjud validatsiya va Telegram profil yangilanishi qayta ishlatiladi.</p><pre>{"clock_enabled":true,"timezone":"Asia/Tashkent","separator":"|"}</pre></div>
+<div class="item"><strong>soatcha_get_auto_reply</strong><span class="tag">read</span><p>Auto-reply xabari, jadvali, qoidalari va istisnolari.</p></div>
+<div class="item"><strong>soatcha_update_auto_reply</strong><span class="tag">write</span><p>Auto-reply parametrlarini qisman yangilash.</p><pre>{"auto_reply_enabled":true,"auto_reply_message":"Salom! Keyinroq javob beraman.","auto_reply_cooldown_hours":6}</pre></div>
+<div class="item"><strong>soatcha_get_auto_reply_stats</strong><span class="tag">read</span><p>Yuborilgan javoblar va noyob suhbatdoshlar statistikasi.</p></div>
+<div class="item"><strong>soatcha_get_wordle_progress</strong><span class="tag">read</span><p>Bugungi Wordle holati.</p></div>
+<div class="item"><strong>soatcha_submit_wordle_guess</strong><span class="tag">write</span><p>Bugungi Wordle uchun besh harfli taxmin yuborish.</p><pre>{"guess":"olma?"}</pre></div>
+</section>
+<section class="panel"><h2>REST API va xavfsizlik</h2><p>REST hujjatlari: <a href="/api/docs">/api/docs</a> · OpenAPI JSON: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a>.</p>
+<p>Hozirgi server stateless JSON-RPC HTTP javoblaridan foydalanadi. Har bir shaxsiy so‘rov Telegram initData tekshiruvidan o‘tadi. Admin funksiyalari va boshqa foydalanuvchilarning ma’lumotlari MCP orqali ochilmaydi.</p></section>
+<footer>Soatcha MCP · <a href="/privacy">Privacy policy</a></footer></main></body></html>
