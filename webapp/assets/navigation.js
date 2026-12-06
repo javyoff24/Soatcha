@@ -24,6 +24,8 @@ window.addEventListener('load',()=>{
  const observer=new MutationObserver(()=>{nav?.classList.toggle('hidden',!!settings?.classList.contains('hidden'))});
  if(settings&&nav){observer.observe(settings,{attributes:true,attributeFilter:['class']});nav.classList.toggle('hidden',settings.classList.contains('hidden'))}
  updateBioPreview();
+  window.setTimeout(updateBioPreview,900);
+  window.setTimeout(updateBioPreview,2200);
 });
 showPage('home');
 })();
