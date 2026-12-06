@@ -105,7 +105,7 @@ def api_docs(request):
       <strong>Authentication</strong>
       Protected endpoints accept either the raw Telegram Mini App <code>initData</code> in
       <code>X-Telegram-Init-Data</code> or a Soatcha API key in <code>Authorization: Bearer</code>.
-      Create and revoke keys inside Soatcha Mini App → Sozlamalar → API va MCP.
+      Create and revoke keys inside Soatcha Mini App bosh sahifasidagi API va MCP bo‘limidan.
       Use <code>Telegram.WebApp.initData</code>, never <code>initDataUnsafe</code>.
       Public schema: <code>/api/v1/openapi.json</code>.
     </section>
