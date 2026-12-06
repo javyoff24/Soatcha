@@ -23,5 +23,34 @@ $('login-start').addEventListener('click',async()=>{try{$('login-start').disable
 $('login-submit').addEventListener('click',async()=>{try{$('login-submit').disabled=true;$('login-submit').textContent='Tekshirilmoqda…';const path=authStep==='code'?'/api/miniapp/auth/code':'/api/miniapp/auth/password';const r=await authApi(path,authStep==='code'?{code:$('login-value').value}:{password:$('login-value').value});if(r.step==='password'){authStep='password';$('login-label').textContent='Ikki bosqichli himoya paroli';$('login-value').value='';$('login-value').type='password';$('login-value').inputMode='text';$('login-value').autocomplete='current-password';$('login-value').placeholder='2FA parol';toast(r.message);return}toast(r.message||'Akkaunt ulandi');await load()}catch(e){fail(e.message)}finally{$('login-submit').disabled=false;$('login-submit').textContent='Tasdiqlash'}});
 $('login-cancel').addEventListener('click',async()=>{try{await authApi('/api/miniapp/auth/cancel',{});}catch(e){}$('login-step').classList.add('hidden');$('login-cancel').classList.add('hidden');$('login-start').classList.remove('hidden');$('login-phone').disabled=false;$('login-value').value='';authStep='code';});
 
+
+function addSnowfall(){
+  if(document.getElementById('soatcha-snow')) return;
+  const style=document.createElement('style');
+  style.id='soatcha-snow-style';
+  style.textContent=`
+    #soatcha-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50;contain:strict}
+    #soatcha-snow .snowflake{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:rgba(160,196,226,var(--opacity));box-shadow:0 0 7px rgba(190,220,245,.32);animation:soatcha-fall var(--duration) linear var(--delay) infinite;will-change:transform}
+    @keyframes soatcha-fall{0%{transform:translate3d(0,-12px,0)}50%{transform:translate3d(var(--drift),50vh,0)}100%{transform:translate3d(calc(var(--drift) * -.45),105vh,0)}}
+    @media(prefers-reduced-motion:reduce){#soatcha-snow{display:none}}
+  `;
+  document.head.appendChild(style);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer=document.createElement('div');layer.id='soatcha-snow';layer.setAttribute('aria-hidden','true');
+  const count=window.innerWidth<600?24:42;
+  for(let i=0;i<count;i++){
+    const flake=document.createElement('i');flake.className='snowflake';
+    flake.style.setProperty('--x',Math.random()*100+'vw');
+    flake.style.setProperty('--size',(2+Math.random()*4)+'px');
+    flake.style.setProperty('--opacity',(0.28+Math.random()*0.48).toFixed(2));
+    flake.style.setProperty('--duration',(9+Math.random()*13)+'s');
+    flake.style.setProperty('--delay',(-Math.random()*22)+'s');
+    flake.style.setProperty('--drift',(Math.random()*70-35)+'px');
+    layer.appendChild(flake);
+  }
+  document.body.appendChild(layer);
+}
+addSnowfall();
+
 load();
 })();
