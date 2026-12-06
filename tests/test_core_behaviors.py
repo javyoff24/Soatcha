@@ -125,6 +125,45 @@ class MiniAppAuthTests(unittest.TestCase):
 
 
 
+class ApiKeyAndMcpAuthTests(unittest.TestCase):
+    def test_bearer_api_key_is_extracted(self):
+        from api_keys import request_api_key
+        request = SimpleNamespace(headers={"Authorization": "Bearer sct_example-secret"})
+        self.assertEqual(request_api_key(request), "sct_example-secret")
+
+    def test_x_api_key_fallback_is_supported(self):
+        from api_keys import request_api_key
+        request = SimpleNamespace(headers={"X-API-Key": "sct_example-secret"})
+        self.assertEqual(request_api_key(request), "sct_example-secret")
+
+    def test_read_scope_cannot_write(self):
+        from api_keys import require_scope
+        with self.assertRaises(web.HTTPForbidden):
+            require_scope({"_auth_scopes": ["read"]}, "write")
+
+    def test_read_write_scope_can_write(self):
+        from api_keys import require_scope
+        require_scope({"_auth_scopes": ["read", "write"]}, "write")
+
+    def test_mcp_private_call_explains_bearer_key_when_missing_auth(self):
+        import asyncio
+        from mcp_server import _authenticated_user
+
+        class Request(dict):
+            headers = {}
+            app = {"bot_token": "123456:TEST_TOKEN"}
+
+        with self.assertRaises(web.HTTPUnauthorized) as caught:
+            asyncio.run(_authenticated_user(Request()))
+        self.assertIn("Authorization: Bearer", caught.exception.text)
+
+    def test_mcp_auto_reply_modes_match_rest_validation(self):
+        from mcp_server import TOOLS
+        tool = next(item for item in TOOLS if item["name"] == "soatcha_update_auto_reply")
+        modes = tool["inputSchema"]["properties"]["auto_reply_mode"]["enum"]
+        self.assertEqual(set(modes), {"always", "manual", "schedule", "both"})
+
+
 class PollingLockTests(unittest.IsolatedAsyncioTestCase):
     async def test_postgres_polling_lock_is_released(self):
         class FakeTransaction:
