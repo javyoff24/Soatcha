@@ -539,9 +539,9 @@ async def _show_admin_templates(c, uid):
     if len(items) < 5:
         rows.append([InlineKeyboardButton(text="➕ Maxsus shablon qo‘shish", callback_data=f"adm:templateadd:{uid}")])
     rows.append([InlineKeyboardButton(text="⬅️ Sozlamalar", callback_data=f"adm:settings:{uid}:0")])
-    summary = "\\n".join(f"{i+1}. {item.get('template', '')}" for i, item in enumerate(items))
+    summary = "\n".join(f"{i+1}. {item.get('template', '')}" for i, item in enumerate(items))
     await c.message.edit_text(
-        f"📋 <b>Bio shablonlari</b> · <code>{uid}</code>\\n\\n{summary or 'Hozircha shablon yo‘q.'}\\n\\n"
+        f"📋 <b>Bio shablonlari</b> · <code>{uid}</code>\n\n{summary or 'Hozircha shablon yo‘q.'}\n\n"
         "Yangi shablon: <code>Matn {days} | YYYY-MM-DD</code>",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
     )
@@ -570,9 +570,9 @@ async def admin_template_add_start(c: CallbackQuery, state: FSMContext):
     await state.set_state(AdminForm.setting_value)
     await state.update_data(target_id=uid, setting_key="bio_template_add")
     await c.message.answer(
-        f"Yangi shablon JSON yuboring · <code>{uid}</code>\\n"
-        "<code>{&quot;type&quot;:&quot;birthday&quot;,&quot;month&quot;:5,&quot;day&quot;:10,&quot;template&quot;:&quot;🎂 Tug‘ilgan kunimgacha {days} kun&quot;}</code>\\n"
-        "<code>{&quot;type&quot;:&quot;newyear&quot;,&quot;template&quot;:&quot;🎆 Yangi yilgacha {days} kun&quot;}</code>\\n"
+        f"Yangi shablon JSON yuboring · <code>{uid}</code>\n"
+        "<code>{&quot;type&quot;:&quot;birthday&quot;,&quot;month&quot;:5,&quot;day&quot;:10,&quot;template&quot;:&quot;🎂 Tug‘ilgan kunimgacha {days} kun&quot;}</code>\n"
+        "<code>{&quot;type&quot;:&quot;newyear&quot;,&quot;template&quot;:&quot;🎆 Yangi yilgacha {days} kun&quot;}</code>\n"
         "Turlar: fixed, birthday, annual, newyear, ramadan. Matnda {days} bo‘lishi kerak. Bekor qilish: /cancel"
     )
     await c.answer()
@@ -593,10 +593,10 @@ async def admin_template_edit_start(c: CallbackQuery, state: FSMContext):
     await state.update_data(target_id=uid, setting_key="bio_template_edit", template_index=index)
     current_json = html.escape(json.dumps(item, ensure_ascii=False))
     await c.message.answer(
-        f"Shablonni tahrirlash · <code>{uid}</code>\\n"
-        f"Hozirgi JSON: <code>{current_json}</code>\\n"
+        f"Shablonni tahrirlash · <code>{uid}</code>\n"
+        f"Hozirgi JSON: <code>{current_json}</code>\n"
         "Yangi qiymatni JSON ko‘rinishida yuboring. Misol: "
-        "<code>{&quot;type&quot;:&quot;birthday&quot;,&quot;month&quot;:5,&quot;day&quot;:10,&quot;template&quot;:&quot;🎂 Tug‘ilgan kunimgacha {days} kun&quot;}</code>\\n"
+        "<code>{&quot;type&quot;:&quot;birthday&quot;,&quot;month&quot;:5,&quot;day&quot;:10,&quot;template&quot;:&quot;🎂 Tug‘ilgan kunimgacha {days} kun&quot;}</code>\n"
         "Bekor qilish: /cancel"
     )
     await c.answer()
