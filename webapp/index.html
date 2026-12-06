@@ -12,6 +12,25 @@
 <section class="app-page" id="page-home"><section class="hero"><div class="eyebrow">QISH MAVSUMI · BOSHQARUV PANELI</div><h2 id="greeting">Xush kelibsiz!</h2><p>Sozlamalaringizni bitta joydan oson boshqaring.</p><div class="status"><span class="dot"></span><span id="connection">Holat tekshirilmoqda</span></div></section>
 <div id="error" class="error hidden"></div>
 <div id="connect-card" class="card hidden"><div class="item-title">Telegram akkauntini ulang</div><div class="desc">O‘z telefon raqamingiz orqali xavfsiz ulaning. Tasdiqlash kodi va 2FA paroli tekshiruv uchun Telegram serveriga yuboriladi.</div><div class="field"><label>Telefon raqami</label><input id="login-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67"></div><button class="btn" id="login-start">Kodni yuborish</button><div id="login-step" class="hidden"><div class="field"><label id="login-label">Telegram kodi</label><input id="login-value" autocomplete="one-time-code" inputmode="numeric" placeholder="Tasdiqlash kodi"></div><button class="btn" id="login-submit">Tasdiqlash</button></div><button class="btn secondary hidden" id="login-cancel">Bekor qilish</button><div class="hint">Kodni hech kimga bermang. Faqat o‘zingizning akkauntingizni ulang.</div></div>
+<div class="section-title">API va MCP</div>
+<section class="card" id="api-key-manager">
+  <div class="item-title">Shaxsiy API kalitlari</div>
+  <div class="desc">REST API va MCP orqali o‘z Soatcha ma’lumotlaringizga xavfsiz kirish uchun kalit yarating. Kalit faqat bir marta to‘liq ko‘rsatiladi.</div>
+  <div class="field"><label for="api-key-name">Kalit nomi</label><input id="api-key-name" maxlength="60" value="MCP integration" placeholder="Masalan: Claude"></div>
+  <div class="two">
+    <div class="field"><label for="api-key-scope">Ruxsat</label><select id="api-key-scope"><option value="read">Faqat o‘qish</option><option value="both" selected>O‘qish va yozish</option></select></div>
+    <div class="field"><label for="api-key-expiry">Amal qilish muddati</label><select id="api-key-expiry"><option value="30">30 kun</option><option value="90" selected>90 kun</option><option value="365">1 yil</option></select></div>
+  </div>
+  <button class="btn" id="api-key-create" type="button">API kalit yaratish</button>
+  <div id="api-key-secret" class="hidden">
+    <div class="hint">Bu maxfiy kalit. Hozir nusxalang — keyin to‘liq ko‘rsatib bo‘lmaydi.</div>
+    <textarea id="api-key-token" rows="3" readonly></textarea>
+    <button class="btn secondary" id="api-key-copy" type="button">Kalitni nusxalash</button>
+  </div>
+  <div class="section-title">Faol kalitlar</div>
+  <div id="api-key-list" class="hint">Kalitlar yuklanmoqda…</div>
+  <div class="hint">MCP manzili: <code>https://soatcha.onrender.com/mcp</code>. Ulanishda <code>Authorization: Bearer</code> sarlavhasiga kalitni kiriting.</div>
+</section>
 </section>
 <div id="settings">
 <section class="app-page hidden" id="page-studio"><div class="page-heading"><span class="page-kicker">PROFILE STUDIO</span><h2>Profilingizni bezang</h2><p>O‘zgarishlarni ko‘rib chiqing va Telegram profilingizga qo‘llang.</p></div><div class="section-title">Ism va soat</div>
@@ -69,25 +88,7 @@
 </section>
 </section>
 <section class="app-page hidden" id="page-settings"><div class="page-heading"><span class="page-kicker">SOATCHA</span><h2>Sozlamalar</h2><p>Akkaunt va maxfiylik sozlamalari.</p></div><div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Tasdiqlash kodi va 2FA paroli faqat o‘zingiz boshlagan akkaunt ulash jarayonida kiritiladi. Ularni boshqa hech kimga bermang.</div></section>
-<div class="section-title">API va MCP</div>
-<section class="card" id="api-key-manager">
-  <div class="item-title">Shaxsiy API kalitlari</div>
-  <div class="desc">REST API va MCP orqali o‘z Soatcha ma’lumotlaringizga xavfsiz kirish uchun kalit yarating. Kalit faqat bir marta to‘liq ko‘rsatiladi.</div>
-  <div class="field"><label for="api-key-name">Kalit nomi</label><input id="api-key-name" maxlength="60" value="MCP integration" placeholder="Masalan: Claude"></div>
-  <div class="two">
-    <div class="field"><label for="api-key-scope">Ruxsat</label><select id="api-key-scope"><option value="read">Faqat o‘qish</option><option value="both" selected>O‘qish va yozish</option></select></div>
-    <div class="field"><label for="api-key-expiry">Amal qilish muddati</label><select id="api-key-expiry"><option value="30">30 kun</option><option value="90" selected>90 kun</option><option value="365">1 yil</option></select></div>
-  </div>
-  <button class="btn" id="api-key-create" type="button">API kalit yaratish</button>
-  <div id="api-key-secret" class="hidden">
-    <div class="hint">Bu maxfiy kalit. Hozir nusxalang — keyin to‘liq ko‘rsatib bo‘lmaydi.</div>
-    <textarea id="api-key-token" rows="3" readonly></textarea>
-    <button class="btn secondary" id="api-key-copy" type="button">Kalitni nusxalash</button>
-  </div>
-  <div class="section-title">Faol kalitlar</div>
-  <div id="api-key-list" class="hint">Kalitlar yuklanmoqda…</div>
-  <div class="hint">MCP manzili: <code>https://soatcha.onrender.com/mcp</code>. Ulanishda <code>Authorization: Bearer</code> sarlavhasiga kalitni kiriting.</div>
-</section>
+
 </div></section>
 <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Asosiy bo‘limlar">
 <button class="nav-item active" type="button" data-page="home" aria-label="Bosh sahifa"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span>Bosh sahifa</span></button>
