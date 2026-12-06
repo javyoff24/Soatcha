@@ -381,3 +381,57 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
 }
 @media(max-width:370px){.wordle-card{padding:12px 7px}.wordle-grid{grid-template-rows:repeat(6,43px);gap:5px}.wordle-row{grid-template-columns:repeat(5,43px);gap:5px}.wordle-tile{width:43px;height:43px;font-size:20px}.wordle-key-row{gap:3px}.wordle-key-row button{height:40px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.wordle-tile,.wordle-grid.shake,.wordle-result{animation:none!important}.wordle-tile,.wordle-key-row button{transition:none!important}}
+
+/* Navigation/footer layout correction — narrow Telegram WebViews */
+#app{min-height:100dvh;display:flex;flex-direction:column}
+#settings{min-width:0;flex:1}
+.bottom-nav{
+  box-sizing:border-box!important;
+  width:min(590px,calc(100vw - 20px))!important;
+  min-height:62px!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  padding:5px 4px!important;
+  gap:2px!important;
+  overflow:visible!important;
+  bottom:calc(7px + env(safe-area-inset-bottom))!important;
+}
+.bottom-nav .nav-item{
+  min-width:0!important;
+  min-height:50px!important;
+  padding:5px 0!important;
+  gap:4px!important;
+  overflow:hidden!important;
+  font-size:clamp(8px,2.45vw,10px)!important;
+  line-height:1.05!important;
+  letter-spacing:-.12px!important;
+}
+.bottom-nav .nav-item>span:not(.nav-icon){
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+.bottom-nav .nav-icon{flex:none!important;font-size:18px!important}
+.footer{
+  position:relative;
+  z-index:0;
+  margin-top:auto;
+  padding:18px 8px calc(10px + env(safe-area-inset-bottom))!important;
+  text-align:center;
+}
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+@media(max-width:360px){
+ .bottom-nav{width:calc(100vw - 12px)!important;padding:4px 2px!important;gap:1px!important}
+ .bottom-nav .nav-item{font-size:8px!important;letter-spacing:-.2px!important}
+ .bottom-nav .nav-icon{font-size:16px!important}
+}
+@media(min-width:600px){
+ .bottom-nav{bottom:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .bottom-nav,.bottom-nav .nav-item{transition:none!important}
+}
