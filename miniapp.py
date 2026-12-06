@@ -5,7 +5,8 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
+from collections import Counter
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import parse_qsl
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -13,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from db import get_settings, set_value, is_user_banned, update_telegram_profile
+from db import get_settings, set_value, is_user_banned, update_telegram_profile, get_wordle_progress, submit_wordle_guess
 from services.userbot import userbot
 from fonts import FONTS
 
@@ -371,6 +372,100 @@ async def miniapp_save_settings(request):
         log.exception("Mini App settings save failed for user %s", uid)
         return web.json_response({"error": "Saqlashda server xatoligi. Keyinroq qayta urinib ko‘ring."}, status=500)
 
+
+# One shared daily answer for every player; never expose it before the final attempt.
+WORDLE_ANSWERS = """
+salom bahor qalam kitob makon bulut sovuq issiq kecha bugun daryo yangi
+yomon yaqin oydin inson yurak safar zamon qator tinch sanoq shart shaxs
+sholi shoir sokin qayta tugma belgi shifo sifat qayiq quyon olcha limon
+banan qovun tarix sanat maysa osmon tungi uzbek gozal adash baroq qoida
+"""
+WORDLE_ALLOWED = set(WORDLE_ANSWERS.split()) | set("""
+atlas anhor arzon asbob avlod ayvon baland darak davom doira donor fayzli
+faraz fazon foyda gilam gilos hamma hayot hovli hunar jahon javob jigar
+jiyan kanal karam kasal kelin ketdi kishi kocha kulgi kumush kurak kuyov
+lampa libos lochin lugat mahor manti mashq mayda mayin mebel mezon muhim
+nafas namoz nasib nazar necha niyat nomus novda oddiy olmos ombor orali
+ovqat parda paydo pilla piyoz qabul qadam qahva qizil qiyin qobiq qolip
+qonun qulay ravoq ravon sabab saboq sahna sahro salat sariq savdo sekin
+sigir siyoh surat tabib talab tanga tanho temir terak tirik tizim tuman
+tuzuk ulash ustoz vatan vazir xabar xalos xamir xarid xayol xolis yadro
+yengil yigit yogin yolga zafar zarar ziyo
+""".split())
+WORDLE_START_DATE = date(2026, 12, 6)
+
+
+def _wordle_day():
+    return datetime.now(ZoneInfo("Asia/Tashkent")).date()
+
+
+def _wordle_answer(puzzle_date):
+    index = (puzzle_date - WORDLE_START_DATE).days % len(WORDLE_ANSWERS.split())
+    return WORDLE_ANSWERS.split()[index]
+
+
+def _wordle_score(guess, answer):
+    marks = ["absent"] * 5
+    remaining = Counter(answer)
+    for i, char in enumerate(guess):
+        if char == answer[i]:
+            marks[i] = "correct"
+            remaining[char] -= 1
+    for i, char in enumerate(guess):
+        if marks[i] == "absent" and remaining[char] > 0:
+            marks[i] = "present"
+            remaining[char] -= 1
+    return marks
+
+
+def _wordle_payload(progress, puzzle_date):
+    guesses = progress["guesses"]
+    return {
+        "date": puzzle_date.isoformat(),
+        "attempts": len(guesses),
+        "max_attempts": 6,
+        "guesses": [
+            {"word": item["word"], "marks": _wordle_score(item["word"], _wordle_answer(puzzle_date))}
+            for item in guesses
+        ],
+        "status": progress["status"],
+        "remaining": max(0, 6 - len(guesses)),
+        **({"answer": _wordle_answer(puzzle_date)} if progress["status"] == "lost" else {}),
+    }
+
+
+async def miniapp_wordle(request):
+    uid = int(request["tg_user"]["id"])
+    puzzle_date = _wordle_day()
+    progress = await get_wordle_progress(uid, puzzle_date)
+    return web.json_response(_wordle_payload(progress, puzzle_date))
+
+
+async def miniapp_wordle_guess(request):
+    uid = int(request["tg_user"]["id"])
+    puzzle_date = _wordle_day()
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ValueError("So‘z noto‘g‘ri formatda yuborildi.")
+        guess = str(body.get("guess") or "").strip().lower()
+        if not re.fullmatch(r"[a-z]{5}", guess):
+            raise ValueError("5 ta lotin harfidan iborat so‘z kiriting.")
+        if guess not in WORDLE_ALLOWED:
+            raise ValueError("Bu so‘z o‘yin lug‘atida topilmadi.")
+        answer = _wordle_answer(puzzle_date)
+        progress = await submit_wordle_guess(uid, puzzle_date, guess, answer)
+        payload = _wordle_payload(progress, puzzle_date)
+        if progress["status"] != "playing" and not progress["accepted"]:
+            return web.json_response(payload, status=409)
+        return web.json_response(payload)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except Exception:
+        log.exception("Daily word puzzle failed for user %s", uid)
+        return web.json_response({"error": "O‘yinni yuklashda xatolik. Qayta urinib ko‘ring."}, status=500)
+
+
 def setup_miniapp_routes(app, bot_token, miniapp_path):
     app["bot_token"] = bot_token
     app["miniapp_path"] = miniapp_path
@@ -380,6 +475,8 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     app.router.add_get("/app", miniapp_index)
     app.router.add_get("/privacy", privacy_policy)
     app.router.add_get("/api/miniapp", miniapp_settings)
+    app.router.add_get("/api/miniapp/wordle", miniapp_wordle)
+    app.router.add_post("/api/miniapp/wordle/guess", miniapp_wordle_guess)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
     from miniapp_auth import auth_start, auth_code, auth_password, auth_cancel
     app.router.add_post("/api/miniapp/auth/start", auth_start)

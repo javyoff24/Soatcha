@@ -37,7 +37,7 @@ function addSnowfall(){
   document.head.appendChild(style);
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer=document.createElement('div');layer.id='soatcha-snow';layer.setAttribute('aria-hidden','true');
-  const count=window.innerWidth<600?24:42;
+  const count=window.innerWidth<600?14:26;
   for(let i=0;i<count;i++){
     const flake=document.createElement('i');flake.className='snowflake';
     flake.style.setProperty('--x',Math.random()*100+'vw');
