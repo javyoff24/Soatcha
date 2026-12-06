@@ -468,7 +468,8 @@ async def _apply_admin_setting(uid, key, value):
             ok = await refresh_bio(uid)
         elif fresh.get("bio_text"):
             ok = await userbot.update_profile(uid, about=apply_bio_font(fresh["bio_text"], fresh.get("bio_font") or "plain")[:70])
-    elif key == "timezone" and row.get("bio_enabled"):
+
+    if ok and key == "timezone" and row.get("bio_enabled"):
         ok = await refresh_bio(uid)
 
     if not ok:
