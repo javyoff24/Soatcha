@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Soatcha MCP — Hujjatlar</title>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Soatcha MCP — Developer portal</title>
 <style>
 :root{color-scheme:light;--ink:#172033;--muted:#687386;--line:#e4e8ef;--blue:#2563eb}*{box-sizing:border-box}
 body{margin:0;background:#f6f8fb;color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -12,11 +12,11 @@ pre{background:#111827;color:#e5e7eb;padding:14px;border-radius:10px;overflow:au
 .tag{font-size:11px;background:#eef2f7;border-radius:99px;padding:3px 8px;margin-left:6px;color:#52627a}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(max-width:600px){header{padding:28px 18px}main{padding:0 10px 32px}.panel{padding:15px}}
 </style></head><body>
-<header><small>SOATCHA · DEVELOPER</small><h1>MCP documentation</h1><p>Soatcha’ni Claude, ChatGPT, Cursor va boshqa MCP mijozlariga ulang. AI profilingizni o‘qishi va ruxsat etilgan sozlamalarni boshqarishi mumkin.</p></header>
+<header><small>SOATCHA · DEVELOPER</small><h1>Soatcha MCP</h1><p>Soatcha’ni Claude, ChatGPT, Cursor va boshqa MCP mijozlariga ulang. AI profilingizni o‘qishi va ruxsat etilgan sozlamalarni boshqarishi mumkin.</p></header>
 <main>
 <section class="panel"><h2>Ulanish</h2><p><b>Server URL</b></p><pre>https://soatcha.onrender.com/mcp</pre><p>Transport: stateless JSON-RPC over HTTP POST · Protocol version: 2025-03-26.</p>
 MCP ulanishi, <code>initialize</code> va <code>tools/list</code> avtorizatsiyasiz ishlaydi. Shaxsiy <code>tools/call</code> uchun <code>Authorization: Bearer YOUR_SOATCHA_API_KEY</code> yuboring. Telegram initData ham qo‘llab-quvvatlanadi, ammo MCP mijozlari uchun API kalit tavsiya etiladi. <code>initDataUnsafe</code> ishlatmang. Bot token yoki Telegram session qiymatlarini AI’ga bermang.
-<p>API kalitini Telegram ichidagi Soatcha Mini App bosh sahifasidagi API va MCP bo‘limidan yarating. Kalit faqat bir marta to‘liq ko‘rsatiladi; keyin faqat prefiksi ko‘rinadi. <code>read</code> faqat o‘qish, <code>read + write</code> o‘qish va o‘zgartirish ruxsatini beradi. Kalitni shu bo‘limdan istalgan payt bekor qiling.</p></section>
+<p>API kalitlari maxfiy hisoblanadi. Kalitni faqat Soatcha tomonidan tasdiqlangan avtorizatsiya oqimi orqali yarating. Kalit faqat bir marta to‘liq ko‘rsatiladi; keyin faqat prefiksi ko‘rinadi. <code>read</code> faqat o‘qish, <code>read + write</code> o‘qish va o‘zgartirish ruxsatini beradi. Yo‘qolgan kalitni bekor qiling.</p></section>
 <section class="panel"><h2>Tools</h2>
 <div class="item"><strong>soatcha_api_info</strong><span class="tag">public</span><p>API, MCP, OpenAPI va docs manzillari.</p></div>
 <div class="item"><strong>soatcha_get_my_profile</strong><span class="tag">read</span><p>Telegram profilingiz va ulanish holati.</p></div>
@@ -33,4 +33,4 @@ MCP ulanishi, <code>initialize</code> va <code>tools/list</code> avtorizatsiyasi
 </section>
 <section class="panel"><h2>REST API va xavfsizlik</h2><p>REST hujjatlari: <a href="/api/docs">/api/docs</a> · OpenAPI JSON: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a>.<br>API kalitlarini boshqarish: <code>GET /api/v1/keys</code>, <code>POST /api/v1/keys</code>, <code>DELETE /api/v1/keys/{key_id}</code>. Ushbu boshqaruv endpointlari faqat Telegram initData bilan ishlaydi.</p>
 <p>Server stateless JSON-RPC HTTP javoblaridan foydalanadi. API kalitlari faqat hash ko‘rinishida saqlanadi, scope va amal qilish muddati tekshiriladi. <code>/api/miniapp</code> va akkaunt ulash amallari API kalit qabul qilmaydi — ular faqat Telegram initData bilan ishlaydi. Har bir kalit faqat egasining ma’lumotlariga kira oladi. Admin funksiyalari va boshqa foydalanuvchilarning ma’lumotlari MCP orqali ochilmaydi.</p></section>
-<footer>Soatcha MCP · <a href="/privacy">Privacy policy</a></footer></main></body></html>
+<footer>Soatcha MCP · <a href="/api/docs">REST API</a> · <a href="/privacy">Privacy policy</a></footer></main></body></html>
