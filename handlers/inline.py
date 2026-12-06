@@ -124,7 +124,7 @@ async def _build_results(query: InlineQuery):
             f"👤 <b>{name}</b>{username}\n✨ <i>Soatcha foydalanuvchisi</i>",
             "Ism va ochiq Telegram username",
         ))
-        results.append(_wordle_result(user.id))
+        results.append(await _make_wordle_result(user.id))
         results.append(_quick_result("tilak"))
         results.append(_help_result())
         return results
@@ -156,7 +156,7 @@ async def _build_results(query: InlineQuery):
         ))
 
     if any(x in term for x in ("wordle", "so‘z o‘yini", "soz oyini", "o‘yin", "oyin")):
-        results.append(_wordle_result(user.id))
+        results.append(await _make_wordle_result(user.id))
 
     if any(x in term for x in ("tilak", "wish", "ezgu")):
         results.append(_quick_result("tilak"))
@@ -220,11 +220,6 @@ def _quick_result(key):
         html.escape(message),
         "Chatga bir bosishda yuboriladigan tayyor xabar",
     )
-
-
-def _wordle_result(user_id):
-    # This function is replaced by the async helper below at call sites.
-    raise RuntimeError("Use _make_wordle_result")
 
 
 async def _make_wordle_result(user_id):
