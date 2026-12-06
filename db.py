@@ -365,23 +365,32 @@ async def submit_wordle_guess(user_id, puzzle_date, guess, answer):
             return {"guesses": guesses, "status": status, "accepted": True}
 
 
-# One PostgreSQL session-level advisory lock prevents overlapping Telegram
-# getUpdates pollers during Render rolling deployments or duplicate processes.
+# Hold a transaction-scoped advisory lock on a pinned connection. Keeping
+# the transaction open also makes this safe with Supabase/PgBouncer transaction
+# pooler URLs, where session-level locks cannot be relied on between queries.
 BOT_POLL_LOCK_KEY = 73519482631057
 
 
 async def acquire_bot_poll_lock():
     conn = await _db().acquire()
+    transaction = conn.transaction()
+    started = False
     try:
-        await conn.execute("select pg_advisory_lock($1)", BOT_POLL_LOCK_KEY)
-        return conn
+        await transaction.start()
+        started = True
+        await conn.execute("select pg_advisory_xact_lock($1)", BOT_POLL_LOCK_KEY)
+        return conn, transaction
     except Exception:
+        if started:
+            await transaction.rollback()
         await _db().release(conn)
         raise
 
 
-async def release_bot_poll_lock(conn):
+async def release_bot_poll_lock(lock):
+    conn, transaction = lock
     try:
-        await conn.execute("select pg_advisory_unlock($1)", BOT_POLL_LOCK_KEY)
+        if transaction.is_active:
+            await transaction.rollback()
     finally:
         await _db().release(conn)
