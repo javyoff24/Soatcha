@@ -430,6 +430,7 @@ def _wordle_payload(progress, puzzle_date):
         ],
         "status": progress["status"],
         "remaining": max(0, 6 - len(guesses)),
+        **({"answer": _wordle_answer(puzzle_date)} if progress["status"] == "lost" else {}),
     }
 
 
@@ -445,6 +446,8 @@ async def miniapp_wordle_guess(request):
     puzzle_date = _wordle_day()
     try:
         body = await request.json()
+        if not isinstance(body, dict):
+            raise ValueError("So‘z noto‘g‘ri formatda yuborildi.")
         guess = str(body.get("guess") or "").strip().lower()
         if not re.fullmatch(r"[a-z]{5}", guess):
             raise ValueError("5 ta lotin harfidan iborat so‘z kiriting.")
