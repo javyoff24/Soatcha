@@ -143,14 +143,14 @@ def api_openapi(request):
         "info": {
             "title": "Soatcha API",
             "version": API_VERSION,
-            "description": "Soatcha REST API. Protected routes require Telegram.WebApp.initData in X-Telegram-Init-Data. See /mcp/docs for MCP integration.",
+            "description": "Soatcha REST API. Protected routes accept either Telegram.WebApp.initData in X-Telegram-Init-Data or a scoped Soatcha API key in Authorization: Bearer. API key management always requires Telegram initData. See /mcp/docs for MCP integration.",
         },
         "servers": [{"url": "https://soatcha.onrender.com/api/v1"}],
         "components": {"securitySchemes": {
             "TelegramMiniApp": {
                 "type": "apiKey", "in": "header",
                 "name": "X-Telegram-Init-Data",
-                "description": "Raw Telegram.WebApp.initData string. Never trust initDataUnsafe.",
+                "description": "Raw Telegram.WebApp.initData string. Never trust initDataUnsafe. Required for API key management.",
             },
             "SoatchaApiKey": {
                 "type": "http", "scheme": "bearer",
