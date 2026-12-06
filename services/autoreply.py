@@ -6,7 +6,7 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from telethon import events
-from telethon.tl.types import UserStatusOnline
+from telethon.tl.types import UserStatusOffline
 from telethon.errors import FloodWaitError, RPCError
 
 from db import get_settings, claim_auto_reply_slot, record_auto_reply
@@ -25,16 +25,15 @@ async def _owner_is_online(client):
 
     now = _time.monotonic()
     cached_at = getattr(client, "_soatcha_presence_checked_at", 0)
-    if now - cached_at < 4:
+    if now - cached_at < 1:
         return bool(getattr(client, "_soatcha_owner_online", True))
     try:
         me = await client.get_me()
         status = getattr(me, "status", None)
-        online = isinstance(status, UserStatusOnline)
-        # Telegram status classes other than UserStatusOnline indicate that
-        # the account is not currently online. Missing status remains unknown.
-        if status is None:
-            online = True
+        # Only an explicit UserStatusOffline is safe evidence that the owner
+        # is offline. "Recently"/"Last week"/hidden status is ambiguous and
+        # must fail closed to avoid sending while the owner is actually online.
+        online = not isinstance(status, UserStatusOffline)
         client._soatcha_owner_online = online
         client._soatcha_presence_checked_at = now
         return online
