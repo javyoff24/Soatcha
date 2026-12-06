@@ -28,6 +28,7 @@ let templates=[];
 
 /* Accessible custom dropdowns: keep native selects as data/state only. */
 function installCustomSelects(){
+ const bioFontSelect=$('bio-font');if(bioFontSelect){bioFontSelect.classList.add('native-select-state');bioFontSelect.tabIndex=-1;}
  document.querySelectorAll('.field select:not(#bio-font)').forEach((select,index)=>{
   if(select.dataset.customized==='true')return;
   select.dataset.customized='true';
@@ -50,7 +51,7 @@ function installCustomSelects(){
   menu.addEventListener('keydown',event=>{const current=options.indexOf(document.activeElement);if(event.key==='Escape'){event.preventDefault();close();trigger.focus()}else if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();const next=(current+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;options[next]?.focus()}});
   document.addEventListener('click',event=>{if(!wrap.contains(event.target))close()});
   select.addEventListener('change',sync);
-  select.classList.add('native-select-state');
+  select.classList.add('native-select-state');select.tabIndex=-1;
   select.insertAdjacentElement('afterend',wrap);wrap.append(trigger,menu);sync();
  });
 }
