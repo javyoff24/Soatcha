@@ -81,7 +81,11 @@ async def init_db():
             add column if not exists auto_reply_exceptions jsonb not null default '[]'::jsonb,
             add column if not exists bio_font text not null default 'plain',
             add column if not exists auto_reply_rules jsonb not null default '[]'::jsonb,
-            add column if not exists admin_banned boolean not null default false
+            add column if not exists admin_banned boolean not null default false,
+            add column if not exists telegram_first_name text not null default '',
+            add column if not exists telegram_last_name text not null default '',
+            add column if not exists telegram_username text not null default '',
+            add column if not exists telegram_phone text not null default ''
         """)
         await conn.execute("""
             create table if not exists public.auto_reply_logs (
@@ -179,7 +183,8 @@ async def set_value(key, value, user_id):
 
 async def list_users():
     rows = await _db().fetch("""
-        select telegram_id as user_id, clock_enabled, bio_enabled,
+        select telegram_id as user_id, telegram_first_name, telegram_last_name,
+               telegram_username, telegram_phone, clock_enabled, bio_enabled,
                created_at, updated_at, (session is not null) as connected, admin_banned
         from public.users order by created_at desc
     """)
@@ -280,3 +285,14 @@ async def list_admin_logs(limit=20):
         max(1, min(int(limit), 100)),
     )
     return [dict(row) for row in rows]
+
+
+async def update_telegram_profile(user_id, first_name="", last_name="", username="", phone=""):
+    await ensure_user(user_id)
+    await _db().execute(
+        """update public.users set telegram_first_name=$1, telegram_last_name=$2,
+           telegram_username=$3, telegram_phone=case when $4 <> '' then $4 else telegram_phone end,
+           updated_at=now() where telegram_id=$5""",
+        str(first_name or "")[:64], str(last_name or "")[:64],
+        str(username or "").lstrip("@")[:64], str(phone or "")[:32], int(user_id),
+    )

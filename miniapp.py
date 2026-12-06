@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from db import get_settings, set_value, is_user_banned
+from db import get_settings, set_value, is_user_banned, update_telegram_profile
 from services.userbot import userbot
 from fonts import FONTS
 
@@ -174,6 +174,7 @@ async def privacy_policy(request):
 
 async def miniapp_settings(request):
     user = request["tg_user"]
+    await update_telegram_profile(user["id"], user.get("first_name"), user.get("last_name"), user.get("username"))
     row = await get_settings(int(user["id"]))
     return web.json_response(_serialize(row, user))
 
