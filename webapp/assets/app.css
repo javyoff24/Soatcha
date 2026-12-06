@@ -241,3 +241,28 @@ body{
 @media(prefers-reduced-transparency:reduce){
  .card,.custom-select-menu,.tab,.bio-font-option,.template-item,.preview-line{backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+
+/* Profile Studio pages and persistent winter bottom navigation */
+.app-page{min-width:0}
+.page-heading{padding:8px 4px 4px;margin:4px 0 15px}
+.page-kicker{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#6685a5}
+.page-heading h2{font-size:23px;letter-spacing:-.6px;margin:5px 0 3px;color:var(--text)}
+.page-heading p{font-size:12px;color:var(--muted);margin:0;line-height:1.55}
+.bio-live-card{margin-top:13px}
+.bio-live-card span{font-size:11px;color:var(--muted);font-weight:650}
+.bio-live-card strong{overflow-wrap:anywhere;word-break:break-word;min-height:24px}
+.bottom-nav{position:fixed;z-index:80;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(590px,calc(100% - 22px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px;border:1px solid rgba(191,211,233,.78);border-radius:8px;background:rgba(247,251,255,.88);box-shadow:0 12px 34px rgba(35,70,108,.18),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
+.nav-item{min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:5px;background:transparent;color:#71869d;font:inherit;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer}
+.nav-icon{font-size:19px;line-height:1.1}
+.nav-item.active{background:linear-gradient(145deg,#e4f0fc,#f6faff);border-color:#c6daef;color:#204f7f}
+body{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.footer{padding-bottom:8px}
+@media(prefers-color-scheme:dark){
+ .bottom-nav{background:rgba(20,36,53,.9);border-color:rgba(126,158,190,.3);box-shadow:0 12px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+ .nav-item{color:#9bb0c6}
+ .nav-item.active{background:linear-gradient(145deg,#294763,#1b3046);border-color:#527ba4;color:#d8eaff}
+ .page-kicker{color:#9bbce0}
+}
+@media(prefers-reduced-motion:reduce){.bottom-nav,.nav-item{transition:none!important}}
