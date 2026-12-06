@@ -51,7 +51,8 @@ async def main():
     )
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_routers(start.router, settings.router, connect.router, autoreply.router, admin.router)
-    dp.update.outer_middleware(BanMiddleware())
+    dp.message.outer_middleware(BanMiddleware())
+    dp.callback_query.outer_middleware(BanMiddleware())
     await userbot.restore_all()
 
     await bot.set_my_commands([
