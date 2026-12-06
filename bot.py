@@ -7,12 +7,14 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import BotCommand
+from aiogram.types import BotCommand, Message, CallbackQuery
+from aiogram import BaseMiddleware
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN, ADMIN_ID
-from db import init_db, close_db
+from db import init_db, close_db, is_user_banned
 from handlers import start, settings, connect, autoreply
+from handlers import admin
 from services.clock import clock_loop
 from services.bio import bio_loop
 from services.userbot import userbot
@@ -22,6 +24,18 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
+
+
+class BanMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        user = data.get('event_from_user')
+        if user and user.id != ADMIN_ID and await is_user_banned(user.id):
+            if isinstance(event, Message):
+                await event.answer('🚫 Ushbu xizmatdan foydalanishingiz vaqtincha cheklangan.')
+            elif isinstance(event, CallbackQuery):
+                await event.answer('🚫 Ushbu xizmatdan foydalanishingiz cheklangan.', show_alert=True)
+            return None
+        return await handler(event, data)
 
 
 async def health(request):
@@ -36,7 +50,8 @@ async def main():
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dp = Dispatcher(storage=MemoryStorage())
-    dp.include_routers(start.router, settings.router, connect.router, autoreply.router)
+    dp.include_routers(start.router, settings.router, connect.router, autoreply.router, admin.router)
+    dp.update.outer_middleware(BanMiddleware())
     await userbot.restore_all()
 
     await bot.set_my_commands([
