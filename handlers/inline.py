@@ -125,7 +125,24 @@ async def _build_results(query: InlineQuery):
             "Ism va ochiq Telegram username",
         ))
         results.append(await _make_wordle_result(user.id))
-        results.append(_quick_result("tilak"))
+
+        # Show the full capability menu immediately when the user types @soatchauzbot.
+        # Each item is a usable inline result, not just a static help list.
+        for key in ("salom", "rahmat", "tabrik", "tilak"):
+            results.append(_quick_result(key))
+
+        results.append(_article(
+            "soatcha-busy-menu",
+            "⏳ Auto Reply",
+            "⏳ Auto Reply holati va xabaringizni Soatcha sozlamalarida boshqaring.",
+            "Shaxsiy bandlik javobi va uning sozlamalari",
+        ))
+        results.append(_article(
+            "soatcha-open-app",
+            "📲 Soatcha Mini App",
+            "Soat, bio, shrift, vaqt mintaqasi, Auto Reply va boshqa sozlamalarni boshqaring.",
+            "Mini App’ni ochish va barcha imkoniyatlardan foydalanish",
+        ))
         results.append(_help_result())
         return results
 
