@@ -417,7 +417,11 @@ async def acquire_bot_poll_lock():
 async def release_bot_poll_lock(lock):
     conn, transaction = lock
     try:
-        if transaction.is_active:
+        # asyncpg.Transaction has no public is_active property. Roll back
+        # directly; an already-finished transaction raises InterfaceError.
+        try:
             await transaction.rollback()
+        except asyncpg.InterfaceError:
+            pass
     finally:
         await _db().release(conn)
