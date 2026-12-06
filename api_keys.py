@@ -46,7 +46,12 @@ async def create_api_key(user_id, name="My integration", scopes=None, expires_in
         values($1,$2,$3,$4,$5,$6)
         returning id, name, key_prefix, scopes, expires_at, created_at
     """, int(user_id), name.strip(), prefix, _hash(token), sorted(scopes), expires)
-    return {**dict(row), "token": token}
+    result = dict(row)
+    for field in ("expires_at", "created_at"):
+        if result.get(field):
+            result[field] = result[field].isoformat()
+    result["token"] = token
+    return result
 
 async def list_api_keys(user_id):
     await _ensure_table()
@@ -55,7 +60,14 @@ async def list_api_keys(user_id):
         from public.api_keys where telegram_id=$1 and revoked_at is null
         order by created_at desc
     """, int(user_id))
-    return [dict(r) for r in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        for field in ("expires_at", "created_at", "last_used_at"):
+            if item.get(field):
+                item[field] = item[field].isoformat()
+        result.append(item)
+    return result
 
 async def revoke_api_key(user_id, key_id):
     await _ensure_table()

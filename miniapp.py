@@ -120,6 +120,9 @@ async def miniapp_auth_middleware(request, handler):
             user = validate_init_data(init_data, request.app.get("bot_token", ""))
         if await is_user_banned(int(user["id"])):
             raise web.HTTPForbidden(text=json.dumps({"error": "Ushbu xizmatdan foydalanishingiz cheklangan."}), content_type="application/json")
+        if user.get("_auth_method") == "api_key" and request.path.startswith("/api/v1/"):
+            from api_keys import require_scope
+            require_scope(user, "read" if request.method in ("GET", "HEAD", "OPTIONS") else "write")
         request["tg_user"] = user
     return await handler(request)
 

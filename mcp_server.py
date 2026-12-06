@@ -115,8 +115,10 @@ def _tool_result(value, is_error=False):
 
 
 async def _authenticated_user(request):
-    init_data = request.headers.get("X-Telegram-Init-Data", "")
-    user = validate_init_data(init_data, request.app.get("bot_token", ""))
+    user = request.get("tg_user")
+    if user is None:
+        init_data = request.headers.get("X-Telegram-Init-Data", "")
+        user = validate_init_data(init_data, request.app.get("bot_token", ""))
     if await is_user_banned(int(user["id"])):
         raise PermissionError("Ushbu xizmatdan foydalanishingiz cheklangan.")
     return user
