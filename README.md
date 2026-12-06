@@ -26,6 +26,14 @@ Botda /start → “Telegram akkauntini ulash” tugmasini bosing. Faqat o‘zin
 - Har bir foydalanuvchining bio shablonlari va profil sozlamalari alohida; shablonlarni alohida o‘chirish mumkin.
 - Admin: `/admin` statistik panel, `/adminusers` foydalanuvchilar ro‘yxati.
 
+## Telegram Inline Mode
+1. Telegram’da `@BotFather` ga kiring va `/setinline` yuboring.
+2. `@SoatchaBot` ni tanlang va inline placeholder sifatida `Soatcha’dan qidirish...` yozing.
+3. Istalgan chatda `@SoatchaBot` deb yozib, `soat`, `profil`, `wordle`, `tilak`, `salom`, `rahmat` yoki `band` so‘zlari bilan qidiring.
+4. Soat natijasi foydalanuvchining Soatcha sozlamasidagi vaqt mintaqasini ishlatadi; Wordle natijasi esa aynan shu foydalanuvchining bugungi o‘yin progressidan tuziladi. Natijalar Telegram’da shaxsiy keshlanadi.
+
+Inline rejim kod orqali tayyor, ammo Telegram xavfsizlik sababli uni BotFather’da bir marta yoqish talab etiladi. `/setinline` yoqilmaguncha Telegram `@BotUsername` qidiruvini botga yubormaydi.
+
 ## Telegram Mini App
 Render servisining HTTPS manzilini `MINIAPP_URL` ga `/app` yo‘li bilan kiriting (masalan, `https://your-service.onrender.com/app`). Bot menyusida **Soatcha Mini App** tugmasi paydo bo‘ladi. Mini App faqat Telegram ichidan ochiladi va har bir API so‘rovida Telegram `initData` imzosi serverda tekshiriladi. Mini App orqali profil soati va Auto Reply sozlamalarini boshqarish mumkin.
 
