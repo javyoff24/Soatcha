@@ -378,7 +378,7 @@ WORDLE_ANSWERS = """
 salom bahor qalam kitob makon bulut sovuq issiq kecha bugun daryo yangi
 yomon yaqin oydin inson yurak safar zamon qator tinch sanoq shart shaxs
 sholi shoir sokin qayta tugma belgi shifo sifat qayiq quyon olcha limon
-banan qovun tarix sanat maysa osmon tungi uzbek gozal adash baroq qatti
+banan qovun tarix sanat maysa osmon tungi uzbek gozal adash baroq qoida
 """
 WORDLE_ALLOWED = set(WORDLE_ANSWERS.split()) | set("""
 atlas anhor arzon asbob avlod ayvon baland darak davom doira donor fayzli
