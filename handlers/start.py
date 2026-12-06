@@ -33,13 +33,25 @@ async def start(m:Message):
 @router.callback_query(F.data=="admin")
 async def admin_callback(c:CallbackQuery):
     if not is_admin(c.from_user.id): return await c.answer("Ruxsat yo‘q",show_alert=True)
-    await c.message.edit_text(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[\n        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],\n        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],\n        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],\n        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],\n        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],\n    ]))
+    await c.message.edit_text(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],
+        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],
+        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],
+        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
+    ]))
     await c.answer()
 
 @router.message(Command("admin"))
 async def admin_command(m:Message):
     if not is_admin(m.from_user.id): return
-    await m.answer(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[\n        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],\n        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],\n        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],\n        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],\n        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],\n    ]))
+    await m.answer(await admin_text(),reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👥 Foydalanuvchilar",callback_data="admin_users")],
+        [InlineKeyboardButton(text="📢 Broadcast",callback_data="adm:broadcast")],
+        [InlineKeyboardButton(text="📊 Statistika",callback_data="adm:stats")],
+        [InlineKeyboardButton(text="📜 Admin loglari",callback_data="adm:logs")],
+        [InlineKeyboardButton(text="⬅️ Bosh menyu",callback_data="home")],
+    ]))
 
 @router.callback_query(F.data=="home")
 async def home(c:CallbackQuery):
