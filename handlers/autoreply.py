@@ -34,6 +34,7 @@ def auto_reply_menu(row):
     away = bool(row.get("auto_reply_away"))
     mode = row.get("auto_reply_mode", "both")
     mode_label = {
+        "always": "Doim faol",
         "manual": "Qo‘lda bandman",
         "schedule": "Jadval bo‘yicha",
         "both": "Ikkalasi ham",
@@ -111,6 +112,7 @@ async def auto_reply_action(c: CallbackQuery, state: FSMContext):
 
     if action == "mode":
         markup = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="♾️ Doim faol", callback_data="arset:always")],
             [InlineKeyboardButton(text="🔕 Qo‘lda bandman", callback_data="arset:manual")],
             [InlineKeyboardButton(text="🕒 Jadval bo‘yicha", callback_data="arset:schedule")],
             [InlineKeyboardButton(text="🔄 Ikkalasi ham", callback_data="arset:both")],
@@ -176,7 +178,7 @@ async def auto_reply_action(c: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data.startswith("arset:"))
 async def set_mode(c: CallbackQuery):
     mode = c.data.split(":", 1)[1]
-    if mode not in ("manual", "schedule", "both"):
+    if mode not in ("always", "manual", "schedule", "both"):
         return await c.answer("Rejim noto‘g‘ri", show_alert=True)
     await set_value("auto_reply_mode", mode, c.from_user.id)
     await show(c)
