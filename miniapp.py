@@ -451,7 +451,7 @@ async def miniapp_wordle(request):
     uid = int(request["tg_user"]["id"])
     puzzle_date = _wordle_day()
     progress = await get_wordle_progress(uid, puzzle_date)
-    return web.json_response(_wordle_payload(progress, puzzle_date))
+    return web.json_response(_wordle_payload(progress, puzzle_date), headers={"Cache-Control": "no-store, max-age=0", "Pragma": "no-cache"})
 
 
 async def miniapp_wordle_guess(request):
@@ -470,8 +470,8 @@ async def miniapp_wordle_guess(request):
         progress = await submit_wordle_guess(uid, puzzle_date, guess, answer)
         payload = _wordle_payload(progress, puzzle_date)
         if progress["status"] != "playing" and not progress["accepted"]:
-            return web.json_response(payload, status=409)
-        return web.json_response(payload)
+            return web.json_response(payload, status=409, headers={"Cache-Control": "no-store, max-age=0", "Pragma": "no-cache"})
+        return web.json_response(payload, headers={"Cache-Control": "no-store, max-age=0", "Pragma": "no-cache"})
     except ValueError as exc:
         return web.json_response({"error": str(exc)}, status=400)
     except Exception:
