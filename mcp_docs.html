@@ -14,7 +14,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(m
 </style></head><body>
 <header><small>SOATCHA · DEVELOPER</small><h1>MCP documentation</h1><p>Soatcha’ni Claude, ChatGPT, Cursor va boshqa MCP mijozlariga ulang. AI profilingizni o‘qishi va ruxsat etilgan sozlamalarni boshqarishi mumkin.</p></header>
 <main>
-<section class="panel"><h2>Ulanish</h2><p><b>Server URL</b></p><pre>https://soatcha.onrender.com/mcp</pre><p>Transport: MCP Streamable HTTP · JSON-RPC 2.0 · Protocol 2025-03-26.</p>
+<section class="panel"><h2>Ulanish</h2><p><b>Server URL</b></p><pre>https://soatcha.onrender.com/mcp</pre><p>Transport: stateless JSON-RPC over HTTP POST · Protocol version: 2025-03-26.</p>
 <p>Himoyalangan vositalar uchun <code>X-Telegram-Init-Data</code> headerida yangilangan raw <code>Telegram.WebApp.initData</code> yuboriladi. <code>initDataUnsafe</code> ishlatmang. Bot token yoki Telegram session qiymatlarini AI’ga bermang.</p>
 <p>Claude URL-only ulanishi ushbu Telegram headerini o‘zi hosil qilmaydi. Shu sababli oddiy Claude ulanishida public <code>soatcha_api_info</code> ishlaydi; shaxsiy vositalar header yubora oladigan MCP client talab qiladi.</p></section>
 <section class="panel"><h2>Tools</h2>
@@ -31,6 +31,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(m
 <div class="item"><strong>soatcha_get_wordle_progress</strong><span class="tag">read</span><p>Bugungi Wordle holati.</p></div>
 <div class="item"><strong>soatcha_submit_wordle_guess</strong><span class="tag">write</span><p>Bugungi Wordle uchun besh harfli taxmin yuborish.</p><pre>{"guess":"olmos"}</pre></div>
 </section>
-<section class="panel"><h2>REST API va xavfsizlik</h2><p>REST hujjatlari: <a href="/api/docs">/api/docs</a> · OpenAPI JSON: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a>.</p>
+<section class="panel"><h2>REST API va xavfsizlik</h2><p>REST hujjatlari: <a href="/api/docs">/api/docs</a> · OpenAPI JSON: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a>.<br>API kalitlarini boshqarish: <code>GET /api/v1/keys</code>, <code>POST /api/v1/keys</code>, <code>DELETE /api/v1/keys/{key_id}</code>. Ushbu boshqaruv endpointlari faqat Telegram initData bilan ishlaydi.</p>
 <p>Server stateless JSON-RPC HTTP javoblaridan foydalanadi. API kalitlari faqat hash ko‘rinishida saqlanadi, scope va amal qilish muddati tekshiriladi. Har bir kalit faqat egasining ma’lumotlariga kira oladi. Admin funksiyalari va boshqa foydalanuvchilarning ma’lumotlari MCP orqali ochilmaydi.</p></section>
 <footer>Soatcha MCP · <a href="/privacy">Privacy policy</a></footer></main></body></html>

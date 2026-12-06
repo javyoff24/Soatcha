@@ -54,7 +54,8 @@ def api_index(request):
             "GET /me", "GET /settings", "PATCH /settings",
             "GET /clock", "PATCH /clock",
             "GET /auto-reply", "PATCH /auto-reply",
-            "GET /auto-reply/stats", "GET /wordle", "POST /wordle/guess",
+            "GET /auto-reply/stats", "GET /bio", "PATCH /bio",
+            "GET /wordle", "POST /wordle/guess", "GET/POST /keys", "DELETE /keys/{key_id}",
         ],
     })
 
@@ -148,10 +149,20 @@ def api_openapi(request):
                 "type": "apiKey", "in": "header",
                 "name": "X-Telegram-Init-Data",
                 "description": "Raw Telegram.WebApp.initData string. Never trust initDataUnsafe.",
+            },
+            "SoatchaApiKey": {
+                "type": "http", "scheme": "bearer",
+                "bearerFormat": "Soatcha API key",
+                "description": "Per-user key created from Mini App. Scope read/write is enforced server-side."
             }
         }},
-        "security": [{"TelegramMiniApp": []}],
+        "security": [{"TelegramMiniApp": []}, {"SoatchaApiKey": []}],
         "paths": {
+            "/keys": {
+                "get": {"summary":"List your API keys (Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"responses":{"200":{"description":"API keys; secrets are never returned"}}},
+                "post": {"summary":"Create an API key (secret shown once; Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"responses":{"201":{"description":"New key and one-time secret"}}}
+            },
+            "/keys/{key_id}": {"delete":{"summary":"Revoke your API key (Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"parameters":[{"name":"key_id","in":"path","required":true,"schema":{"type":"integer"}}],"responses":{"200":{"description":"Revoked"}}}},
             "/me": {"get": {"summary": "Get authenticated Telegram profile", "responses": {"200": {"description": "Profile"}}}},
             "/settings": {
                 "get": {"summary": "Get personal Soatcha settings", "responses": {"200": {"description": "Settings"}}},

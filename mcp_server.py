@@ -327,7 +327,7 @@ async def mcp_get(request):
     return web.json_response({
         "name": SERVER_INFO["name"],
         "version": SERVER_INFO["version"],
-        "transport": "MCP Streamable HTTP",
+        "transport": "Stateless JSON-RPC over HTTP POST",
         "endpoint": "/mcp",
         "method": "POST",
         "protocol_version": PROTOCOL_VERSION,
