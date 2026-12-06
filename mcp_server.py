@@ -1,8 +1,7 @@
-"""Stateless, read-only Model Context Protocol endpoint for Soatcha.
+"""Soatcha Model Context Protocol endpoint with scoped read/write tools.
 
-Transport: MCP Streamable HTTP JSON-RPC over POST /mcp.
-User-specific tools require a valid Telegram Mini App initData value in
-X-Telegram-Init-Data. No Telegram session secrets are ever exposed.
+Transport: stateless JSON-RPC HTTP over POST /mcp. User-specific tools accept
+Telegram initData or a scoped per-user Soatcha API key. Session secrets are never exposed.
 """
 import json
 import logging
@@ -56,6 +55,19 @@ TOOLS = [
         "name": "soatcha_get_wordle_progress",
         "description": "Read today's Wordle progress. Requires Telegram initData.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "soatcha_get_bio",
+        "description": "Read bio text, font, enabled state and saved templates.",
+        "inputSchema": {"type":"object","properties":{},"additionalProperties":False},
+    },
+    {
+        "name": "soatcha_update_bio",
+        "description": "Update bio text, enabled state, font or templates. Writes require a key with write scope.",
+        "inputSchema": {"type":"object","properties":{
+            "bio_text":{"type":"string","maxLength":70},"bio_enabled":{"type":"boolean"},
+            "bio_font":{"type":"string"},"bio_templates":{"type":"array","maxItems":5}
+        },"additionalProperties":False},
     },
     {
         "name": "soatcha_update_clock",
@@ -148,6 +160,14 @@ async def _call_tool(name, arguments, request):
         }
 
     user = await _authenticated_user(request)
+    if user.get("_auth_method") == "api_key":
+        from api_keys import require_scope
+        require_scope(user, "write" if name in {"soatcha_update_clock","soatcha_update_auto_reply","soatcha_update_bio","soatcha_submit_wordle_guess"} else "read")
+    if name == "soatcha_update_bio":
+        allowed = {"bio_text","bio_enabled","bio_font","bio_templates"}
+        if not arguments or set(arguments) - allowed:
+            raise ValueError("Provide valid bio fields only.")
+        return await _apply_settings(user, arguments)
     if name == "soatcha_update_clock":
         allowed = {"clock_enabled","timezone","separator","font_name","restore_name"}
         if not arguments or set(arguments) - allowed:
@@ -187,6 +207,14 @@ async def _call_tool(name, arguments, request):
     if name == "soatcha_get_my_settings":
         from miniapp import _serialize
         return _serialize(row, user)
+
+    if name == "soatcha_get_bio":
+        return {
+            "enabled": bool(row.get("bio_enabled")),
+            "text": row.get("bio_text") or "",
+            "font": row.get("bio_font") or "plain",
+            "templates": json.loads(row.get("bio_templates") or "[]"),
+        }
 
     if name == "soatcha_get_clock":
         return {

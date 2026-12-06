@@ -48,8 +48,8 @@ def api_index(request):
         "version": API_VERSION,
         "base_url": "https://soatcha.onrender.com/api/v1",
         "documentation": "/api/v1/openapi.json",
-        "authentication": "Telegram Mini App initData",
-        "auth_header": "X-Telegram-Init-Data",
+        "authentication": "Telegram Mini App initData or per-user API key",
+        "auth_header": "X-Telegram-Init-Data or Authorization: Bearer <API_KEY>",
         "endpoints": [
             "GET /me", "GET /settings", "PATCH /settings",
             "GET /clock", "PATCH /clock",
@@ -323,10 +323,44 @@ async def api_auto_reply_stats(request):
     })
 
 
+async def api_keys_list(request):
+    from api_keys import list_api_keys
+    return _ok(await list_api_keys(int(request["tg_user"]["id"])))
+
+async def api_keys_create(request):
+    from api_keys import create_api_key
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ValueError("JSON object kutilmoqda.")
+        result = await create_api_key(
+            int(request["tg_user"]["id"]),
+            body.get("name", "My integration"),
+            body.get("scopes", ["read", "write"]),
+            body.get("expires_in_days", 90),
+        )
+        return _ok(result, 201)
+    except (ValueError, TypeError) as exc:
+        return _error(str(exc))
+
+async def api_keys_revoke(request):
+    from api_keys import revoke_api_key
+    try:
+        key_id = int(request.match_info["key_id"])
+    except (ValueError, KeyError):
+        return _error("Kalit ID noto‘g‘ri.")
+    if not await revoke_api_key(int(request["tg_user"]["id"]), key_id):
+        return _error("Kalit topilmadi yoki allaqachon bekor qilingan.", 404, "NOT_FOUND")
+    return _ok({"revoked": True, "id": key_id})
+
+
 def setup_api_v1_routes(app):
     from miniapp import miniapp_wordle, miniapp_wordle_guess
 
     app.router.add_get("/api/v1", api_index)
+    app.router.add_get("/api/v1/keys", api_keys_list)
+    app.router.add_post("/api/v1/keys", api_keys_create)
+    app.router.add_delete("/api/v1/keys/{key_id}", api_keys_revoke)
     app.router.add_get("/api/v1/", api_index)
     app.router.add_get("/api/v1/openapi.json", api_openapi)
     app.router.add_get("/api/docs", api_docs)

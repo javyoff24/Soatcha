@@ -103,10 +103,21 @@ def validate_init_data(init_data: str, bot_token: str):
 @web.middleware
 async def miniapp_auth_middleware(request, handler):
     is_private_v1 = request.path.startswith("/api/v1/") and request.path not in ("/api/v1/", "/api/v1/openapi.json")
-    if request.path.startswith("/api/miniapp") or is_private_v1:
-        token = request.app.get("bot_token", "")
-        init_data = request.headers.get("X-Telegram-Init-Data", "")
-        user = validate_init_data(init_data, token)
+    is_mcp = request.path == "/mcp" and request.method == "POST"
+    is_key_management = request.path == "/api/v1/keys" or request.path.startswith("/api/v1/keys/")
+    if request.path.startswith("/api/miniapp") or is_private_v1 or is_mcp:
+        user = None
+        # Key creation/revocation must always originate from a verified Telegram Mini App.
+        if not is_key_management:
+            from api_keys import request_api_key, authenticate_api_key
+            raw_key = request_api_key(request)
+            if raw_key:
+                user = await authenticate_api_key(raw_key)
+                if not user:
+                    raise web.HTTPUnauthorized(text=json.dumps({"error":"API kalit noto‘g‘ri, muddati tugagan yoki bekor qilingan."}), content_type="application/json")
+        if user is None:
+            init_data = request.headers.get("X-Telegram-Init-Data", "")
+            user = validate_init_data(init_data, request.app.get("bot_token", ""))
         if await is_user_banned(int(user["id"])):
             raise web.HTTPForbidden(text=json.dumps({"error": "Ushbu xizmatdan foydalanishingiz cheklangan."}), content_type="application/json")
         request["tg_user"] = user

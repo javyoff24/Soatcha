@@ -21,6 +21,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(m
 <div class="item"><strong>soatcha_api_info</strong><span class="tag">public</span><p>API, MCP, OpenAPI va docs manzillari.</p></div>
 <div class="item"><strong>soatcha_get_my_profile</strong><span class="tag">read</span><p>Telegram profilingiz va ulanish holati.</p></div>
 <div class="item"><strong>soatcha_get_my_settings</strong><span class="tag">read</span><p>Shaxsiy Soatcha sozlamalari.</p></div>
+<div class="item"><strong>soatcha_get_bio</strong><span class="tag">read</span><p>Bio matni, shrift, holat va saqlangan shablonlar.</p></div>
+<div class="item"><strong>soatcha_update_bio</strong><span class="tag">write</span><p>Bio matni, shrift, holat va shablonlarni yangilash.</p></div>
 <div class="item"><strong>soatcha_get_clock</strong><span class="tag">read</span><p>Soat, timezone, separator va shrift.</p></div>
 <div class="item"><strong>soatcha_update_clock</strong><span class="tag">write</span><p>Soat sozlamalarini qisman yangilash; mavjud validatsiya va Telegram profil yangilanishi qayta ishlatiladi.</p><pre>{"clock_enabled":true,"timezone":"Asia/Tashkent","separator":"|"}</pre></div>
 <div class="item"><strong>soatcha_get_auto_reply</strong><span class="tag">read</span><p>Auto-reply xabari, jadvali, qoidalari va istisnolari.</p></div>
@@ -30,5 +32,5 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}@media(m
 <div class="item"><strong>soatcha_submit_wordle_guess</strong><span class="tag">write</span><p>Bugungi Wordle uchun besh harfli taxmin yuborish.</p><pre>{"guess":"olmos"}</pre></div>
 </section>
 <section class="panel"><h2>REST API va xavfsizlik</h2><p>REST hujjatlari: <a href="/api/docs">/api/docs</a> · OpenAPI JSON: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a>.</p>
-<p>Hozirgi server stateless JSON-RPC HTTP javoblaridan foydalanadi. Har bir shaxsiy so‘rov Telegram initData tekshiruvidan o‘tadi. Admin funksiyalari va boshqa foydalanuvchilarning ma’lumotlari MCP orqali ochilmaydi.</p></section>
+<p>Server stateless JSON-RPC HTTP javoblaridan foydalanadi. API kalitlari faqat hash ko‘rinishida saqlanadi, scope va amal qilish muddati tekshiriladi. Har bir kalit faqat egasining ma’lumotlariga kira oladi. Admin funksiyalari va boshqa foydalanuvchilarning ma’lumotlari MCP orqali ochilmaydi.</p></section>
 <footer>Soatcha MCP · <a href="/privacy">Privacy policy</a></footer></main></body></html>
