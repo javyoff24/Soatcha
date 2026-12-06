@@ -1,20 +1,32 @@
 (()=> {
+'use strict';
 const tg=window.Telegram?.WebApp;
 const initData=tg?.initData||'';
 const $=id=>document.getElementById(id);
 const grid=$('wordle-grid'),keyboard=$('wordle-keyboard');
 if(!grid||!keyboard)return;
-let state={guesses:[],status:'playing',attempts:0,remaining:6};
+tg?.ready?.();
+tg?.expand?.();
+let state={date:'',guesses:[],status:'playing',attempts:0,remaining:6,max_attempts:6};
 let current='',busy=false,loaded=false;
 const marks={correct:3,present:2,absent:1};
 const validMarks=new Set(['correct','present','absent']);
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function api(path,method='GET',body){
- return fetch(path,{method,headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},body:body?JSON.stringify(body):undefined})
-  .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok&&response.status!==409)throw Error(data.error||'So‘rov bajarilmadi');return data});
+ return fetch(path,{method,cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json','Cache-Control':'no-cache','X-Telegram-Init-Data':initData},body:body?JSON.stringify(body):undefined})
+  .then(async response=>{
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok&&response.status!==409)throw Error(data.error||('So‘rov bajarilmadi ('+response.status+')'));
+   return data;
+  });
+}
+function validPayload(data){
+ return !!data&&Array.isArray(data.guesses)&&['playing','won','lost'].includes(data.status)
+  &&data.guesses.length<=6&&data.guesses.every(item=>typeof item?.word==='string'&&item.word.length===5&&Array.isArray(item.marks)&&item.marks.length===5);
 }
 function makeGrid(){
- grid.innerHTML='';
+ grid.replaceChildren();
  for(let row=0;row<6;row++){
   const line=document.createElement('div');line.className='wordle-row';line.setAttribute('role','row');
   for(let col=0;col<5;col++){
@@ -33,19 +45,20 @@ function paintKeyboard(){
   const status=keyStatus[button.dataset.key];
   button.classList.remove('correct','present','absent');
   if(status)button.classList.add(status);
-  button.disabled=state.status!=='playing'||busy;
+  button.disabled=!loaded||state.status!=='playing'||busy;
  });
 }
-function render(){
+function render(animateRow=-1){
  makeGrid();
  state.guesses.forEach((item,row)=>{
   item.word.split('').forEach((letter,col)=>{
    const tile=grid.querySelector('[data-row="'+row+'"][data-col="'+col+'"]');
+   if(!tile)return;
    const status=validMarks.has(item.marks?.[col])?item.marks[col]:'';
    tile.textContent=letter.toUpperCase();
    if(status)tile.classList.add(status);
    tile.setAttribute('aria-label',letter.toUpperCase()+': '+(status==='correct'?'to‘g‘ri joy':status==='present'?'boshqa joyda bor':status==='absent'?'so‘zda yo‘q':'tekshirilmagan'));
-   if(!reduce.matches){tile.classList.add('reveal');tile.style.animationDelay=(col*90)+'ms';}
+   if(row===animateRow&&!reduce.matches){tile.classList.add('reveal');tile.style.animationDelay=(col*85)+'ms';}
   });
  });
  if(state.status==='playing'){
@@ -55,7 +68,7 @@ function render(){
    if(tile){tile.textContent=letter.toUpperCase();tile.classList.add('filled');}
   });
  }
- $('wordle-attempts').textContent=state.remaining+' imkoniyat';
+ $('wordle-attempts').textContent=(state.remaining??Math.max(0,6-state.guesses.length))+' imkoniyat';
  $('wordle-date').textContent='BUGUN · '+(state.date||'');
  paintKeyboard();
  const result=$('wordle-result');
@@ -63,7 +76,7 @@ function render(){
  if(state.status!=='playing'){
   $('wordle-result-title').textContent=state.status==='won'?'Ajoyib! 🎉':'Buguncha shu. ❄️';
   $('wordle-result-text').textContent=state.status==='won'
-   ?state.attempts+' ta urinishda topdingiz. Ertaga yangi so‘z!'
+   ?(state.attempts??state.guesses.length)+' ta urinishda topdingiz. Ertaga yangi so‘z!'
    :'Bugungi so‘z: '+(state.answer||'')+'. Ertaga yana urinib ko‘ring.';
  }
 }
@@ -97,12 +110,13 @@ async function submit(){
  const guess=current;current='';
  try{
   const data=await api('/api/miniapp/wordle/guess','POST',{guess});
-  state={...data};render();
-  if(data.status==='won')message('🟩 Ajoyib! Bugungi so‘zni topdingiz.');
-  else if(data.status==='lost')message('Bugungi jumboq yakunlandi. Qizil — bu harf so‘zda yo‘q.');
-  else message('🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · 🟥 So‘zda yo‘q');
+  if(!validPayload(data))throw Error('O‘yin javobi noto‘g‘ri formatda. Sahifani yangilang.');
+  state=data;render(state.guesses.length-1);
+  if(data.status==='won')message('Ajoyib! Bugungi so‘zni topdingiz.');
+  else if(data.status==='lost')message('Bugungi jumboq yakunlandi.');
+  else message('🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · ⬜ So‘zda yo‘q');
  }catch(error){
-  current=guess;updateCurrent();message(error.message,true);shake();
+  current=guess;updateCurrent();message(error.message||'Javob yuborilmadi. Qayta urinib ko‘ring.',true);shake();
  }finally{busy=false;paintKeyboard();}
 }
 function press(key){
@@ -112,7 +126,7 @@ function press(key){
 }
 keyboard.addEventListener('click',event=>{
  const button=event.target.closest('button[data-key]');
- if(button)press(button.dataset.key);
+ if(button&&!button.disabled)press(button.dataset.key);
 });
 document.addEventListener('keydown',event=>{
  if($('page-game')?.classList.contains('hidden'))return;
@@ -131,14 +145,22 @@ $('wordle-share')?.addEventListener('click',()=>{
  else message(text);
 });
 async function load(){
+ if(busy)return;
+ if(!initData){loaded=false;keyboard.querySelectorAll('button').forEach(button=>button.disabled=true);message('O‘yinni Telegram ilovasi ichida oching.',true);return;}
+ busy=true;paintKeyboard();
  try{
-  const data=await api('/api/miniapp/wordle');
-  state={...data};loaded=true;render();
-  if(state.status==='playing')message(state.guesses.length?'🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · 🟥 So‘zda yo‘q':'So‘zni kiriting va ENTER bosing.');
+  let data;
+  for(let attempt=0;attempt<2;attempt++){
+   try{data=await api('/api/miniapp/wordle');break;}
+   catch(error){if(attempt===1)throw error;await wait(450);}
+  }
+  if(!validPayload(data))throw Error('O‘yin ma’lumotlari noto‘g‘ri. Keyinroq qayta urinib ko‘ring.');
+  state=data;loaded=true;current='';render();
+  if(state.status==='playing')message(state.guesses.length?'🟩 To‘g‘ri joy · 🟨 Boshqa joyda bor · ⬜ So‘zda yo‘q':'So‘zni kiriting va ENTER bosing.');
   else message(state.status==='won'?'Bugungi so‘zni topgansiz!':'Bugungi jumboq yakunlangan.');
  }catch(error){
-  loaded=false;message(error.message||'O‘yinni yuklab bo‘lmadi.',true);
- }
+  loaded=false;message(error.message||'O‘yinni yuklab bo‘lmadi. Qayta urinib ko‘ring.',true);
+ }finally{busy=false;paintKeyboard();}
 }
 makeGrid();
 keyboard.querySelectorAll('button').forEach(button=>button.disabled=true);
