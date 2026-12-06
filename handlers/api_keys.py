@@ -1,0 +1,96 @@
+from aiogram import Router, F
+from aiogram.filters import Command
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+
+from db import ensure_user
+from api_keys import create_api_key, list_api_keys, revoke_api_key
+
+router = Router()
+
+
+def _private(message):
+    return message.chat.type == "private"
+
+
+def _keys_markup(keys):
+    rows = []
+    for key in keys:
+        rows.append([InlineKeyboardButton(
+            text=f"Bekor qilish · {key['name'][:24]} ({key['key_prefix']}…)",
+            callback_data=f"apikey:revoke:{key['id']}",
+        )])
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
+@router.message(Command("apikey"))
+async def create_key(message: Message):
+    if not _private(message):
+        return await message.reply("Xavfsizlik uchun /apikey buyrug‘ini bot bilan shaxsiy chatda yuboring.")
+    uid = message.from_user.id
+    await ensure_user(uid)
+    try:
+        keys = await list_api_keys(uid)
+        if len(keys) >= 10:
+            return await message.answer("Sizda 10 ta faol API kalit bor. Avval /apikeys orqali keraksiz kalitni bekor qiling.")
+        key = await create_api_key(
+            uid,
+            name="Telegram orqali yaratilgan",
+            scopes=["read", "write"],
+            expires_in_days=90,
+        )
+        await message.answer(
+            "🔐 <b>Soatcha API kaliti yaratildi</b>\n\n"
+            f"<code>{key['token']}</code>\n\n"
+            "Kalit 90 kun amal qiladi va o‘qish/yozish ruxsatiga ega. "
+            "Uni faqat ishonchli MCP mijozining maxfiy token maydoniga kiriting. "
+            "Bu xabarni boshqalarga yubormang. Kalit to‘liq faqat hozir ko‘rsatiladi.\n\n"
+            "Server: <code>https://soatcha.onrender.com/mcp</code>\n"
+            "Keyingi boshqaruv: /apikeys",
+        )
+    except Exception:
+        await message.answer("API kalit yaratilmadi. Birozdan keyin qayta urinib ko‘ring.")
+
+
+@router.message(Command("apikeys"))
+async def show_keys(message: Message):
+    if not _private(message):
+        return await message.reply("Xavfsizlik uchun /apikeys buyrug‘ini bot bilan shaxsiy chatda yuboring.")
+    keys = await list_api_keys(message.from_user.id)
+    if not keys:
+        return await message.answer("Faol API kalitlaringiz yo‘q. Yangi kalit uchun /apikey yuboring.")
+    lines = [
+        f"• <b>{key['name']}</b> — <code>{key['key_prefix']}…</code> "
+        f"({', '.join(key['scopes'])}; {key['expires_at'] or 'muddatsiz'})"
+        for key in keys
+    ]
+    await message.answer(
+        "🔑 <b>Faol API kalitlaringiz</b>\n\n" + "\n".join(lines)
+        + "\n\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
+        reply_markup=_keys_markup(keys),
+    )
+
+
+@router.callback_query(F.data.startswith("apikey:revoke:"))
+async def revoke_key(callback: CallbackQuery):
+    try:
+        key_id = int(callback.data.rsplit(":", 1)[1])
+    except (TypeError, ValueError):
+        return await callback.answer("Kalit identifikatori noto‘g‘ri.", show_alert=True)
+    revoked = await revoke_api_key(callback.from_user.id, key_id)
+    if not revoked:
+        return await callback.answer("Kalit topilmadi yoki allaqachon bekor qilingan.", show_alert=True)
+    keys = await list_api_keys(callback.from_user.id)
+    if keys:
+        lines = [
+            f"• <b>{key['name']}</b> — <code>{key['key_prefix']}…</code> "
+            f"({', '.join(key['scopes'])}; {key['expires_at'] or 'muddatsiz'})"
+            for key in keys
+        ]
+        await callback.message.edit_text(
+            "🔑 <b>Faol API kalitlaringiz</b>\n\n" + "\n".join(lines)
+            + "\n\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
+            reply_markup=_keys_markup(keys),
+        )
+    else:
+        await callback.message.edit_text("Faol API kalit qolmadi. Yangi kalit uchun /apikey yuboring.")
+    await callback.answer("API kalit bekor qilindi.")
