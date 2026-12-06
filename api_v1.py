@@ -164,7 +164,7 @@ def api_openapi(request):
                 "get": {"summary":"List your API keys (Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"responses":{"200":{"description":"API keys; secrets are never returned"}}},
                 "post": {"summary":"Create an API key (secret shown once; Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"responses":{"201":{"description":"New key and one-time secret"}}}
             },
-            "/keys/{key_id}": {"delete":{"summary":"Revoke your API key (Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"parameters":[{"name":"key_id","in":"path","required":true,"schema":{"type":"integer"}}],"responses":{"200":{"description":"Revoked"}}}},
+            "/keys/{key_id}": {"delete":{"summary":"Revoke your API key (Telegram Mini App auth required)","security":[{"TelegramMiniApp":[]}],"parameters":[{"name":"key_id","in":"path","required":True,"schema":{"type":"integer"}}],"responses":{"200":{"description":"Revoked"}}}},
             "/me": {"get": {"summary": "Get authenticated Telegram profile", "responses": {"200": {"description": "Profile"}}}},
             "/settings": {
                 "get": {"summary": "Get personal Soatcha settings", "responses": {"200": {"description": "Settings"}}},
