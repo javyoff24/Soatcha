@@ -102,7 +102,8 @@ async def main():
         polling_lock = await acquire_bot_poll_lock()
         log.info("Acquired Telegram polling lock; restoring connected accounts")
         await userbot.restore_all()
-        lock_heartbeat = asyncio.create_task(maintain_polling_lock(polling_lock, dp))
+        lock_connection, _lock_transaction = polling_lock
+        lock_heartbeat = asyncio.create_task(maintain_polling_lock(lock_connection, dp))
         tasks = [
             asyncio.create_task(clock_loop()),
             asyncio.create_task(bio_loop()),

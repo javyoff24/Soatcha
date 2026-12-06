@@ -111,9 +111,22 @@ class MiniAppAuthTests(unittest.TestCase):
 
 class PollingLockTests(unittest.IsolatedAsyncioTestCase):
     async def test_postgres_polling_lock_is_released(self):
+        class FakeTransaction:
+            def __init__(self):
+                self.is_active = False
+                self.rolled_back = False
+            async def start(self):
+                self.is_active = True
+            async def rollback(self):
+                self.rolled_back = True
+                self.is_active = False
+
         class FakeConnection:
             def __init__(self):
                 self.queries = []
+                self.tx = FakeTransaction()
+            def transaction(self):
+                return self.tx
             async def execute(self, query, *args):
                 self.queries.append((query, args))
 
@@ -130,11 +143,13 @@ class PollingLockTests(unittest.IsolatedAsyncioTestCase):
         pool = FakePool()
         db._pool = pool
         try:
-            connection = await db.acquire_bot_poll_lock()
+            lock = await db.acquire_bot_poll_lock()
+            connection, transaction = lock
             self.assertIs(connection, pool.connection)
-            self.assertIn("pg_advisory_lock", pool.connection.queries[0][0])
-            await db.release_bot_poll_lock(connection)
-            self.assertIn("pg_advisory_unlock", pool.connection.queries[1][0])
+            self.assertTrue(transaction.is_active)
+            self.assertIn("pg_advisory_xact_lock", pool.connection.queries[0][0])
+            await db.release_bot_poll_lock(lock)
+            self.assertTrue(transaction.rolled_back)
             self.assertTrue(pool.released)
         finally:
             db._pool = previous
