@@ -6,11 +6,43 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from telethon import events
+from telethon.tl.types import UserStatusOnline
 from telethon.errors import FloodWaitError, RPCError
 
 from db import get_settings, claim_auto_reply_slot, record_auto_reply
 
 log = logging.getLogger(__name__)
+
+
+async def _owner_is_online(client):
+    """Return True when Telegram explicitly reports the account as online.
+
+    Unknown status is treated as online (fail closed), so Auto Reply never
+    sends an unwanted away message when Telegram presence cannot be checked.
+    Cache briefly to avoid an API request for every incoming message.
+    """
+    import time as _time
+
+    now = _time.monotonic()
+    cached_at = getattr(client, "_soatcha_presence_checked_at", 0)
+    if now - cached_at < 4:
+        return bool(getattr(client, "_soatcha_owner_online", True))
+    try:
+        me = await client.get_me()
+        status = getattr(me, "status", None)
+        online = isinstance(status, UserStatusOnline)
+        # Telegram status classes other than UserStatusOnline indicate that
+        # the account is not currently online. Missing status remains unknown.
+        if status is None:
+            online = True
+        client._soatcha_owner_online = online
+        client._soatcha_presence_checked_at = now
+        return online
+    except Exception:
+        log.warning("Could not verify Telegram presence; suppressing Auto Reply", exc_info=True)
+        client._soatcha_owner_online = True
+        client._soatcha_presence_checked_at = now
+        return True
 
 
 def _inside_schedule(now, start_text, end_text):
@@ -105,6 +137,9 @@ async def attach_auto_reply(client, owner_id):
             row = await get_settings(owner_id)
             if not row.get("auto_reply_enabled") or not _active(row):
                 return
+            if await _owner_is_online(client):
+                log.debug("Auto Reply skipped: owner is online (owner=%s)", owner_id)
+                return
 
             sender = await event.get_sender()
             if not sender or getattr(sender, "bot", False) or getattr(sender, "is_self", False):
@@ -127,13 +162,13 @@ async def attach_auto_reply(client, owner_id):
                 cooldown = 6
             cooldown = max(0, min(168, cooldown))
 
-            # Atomic claim prevents concurrent messages bypassing the cooldown.
-            if not await claim_auto_reply_slot(owner_id, sender_id, cooldown):
-                return
-
             response = _choose_response(row, event.raw_text or "")
             if not response:
                 log.warning("Auto Reply text is empty: owner=%s sender=%s", owner_id, sender_id)
+                return
+
+            # Claim only after all skip checks, including live presence.
+            if not await claim_auto_reply_slot(owner_id, sender_id, cooldown):
                 return
 
             await event.respond(response[:4000])
