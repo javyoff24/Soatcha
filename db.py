@@ -104,9 +104,11 @@ async def init_db():
                 sender_id bigint not null,
                 last_sent_at timestamptz not null default now(),
                 reply_count integer not null default 1,
+                reserved_at timestamptz,
                 primary key (owner_id, sender_id)
             )
         """)
+        await conn.execute("alter table public.auto_reply_logs add column if not exists reserved_at timestamptz")
         await conn.execute("alter table public.auto_reply_logs enable row level security")
         await conn.execute("alter table public.users enable row level security")
         await conn.execute("""
@@ -226,25 +228,50 @@ async def get_auto_reply_log(owner_id, sender_id):
 
 
 async def claim_auto_reply_slot(owner_id, sender_id, cooldown_hours):
-    """Atomically reserve a sender's cooldown slot across concurrent handlers."""
+    """Atomically reserve a sender slot without consuming cooldown on failure.
+
+    Reservations expire after one minute if a process dies mid-send. The
+    successful-send timestamp is only changed by record_auto_reply().
+    """
     row = await _db().fetchrow("""
-        insert into public.auto_reply_logs (owner_id, sender_id, last_sent_at, reply_count)
-        values ($1, $2, now(), 0)
+        insert into public.auto_reply_logs
+            (owner_id, sender_id, last_sent_at, reply_count, reserved_at)
+        values ($1, $2, 'epoch'::timestamptz, 0, now())
         on conflict (owner_id, sender_id) do update
-        set last_sent_at = now()
-        where $3 = 0
-           or public.auto_reply_logs.last_sent_at <= now() - make_interval(hours => $3)
+        set reserved_at = now()
+        where (public.auto_reply_logs.reserved_at is null
+               or public.auto_reply_logs.reserved_at <= now() - interval '1 minute')
+          and (public.auto_reply_logs.reply_count = 0
+               or $3 = 0
+               or public.auto_reply_logs.last_sent_at <= now() - make_interval(hours => $3))
         returning sender_id
     """, int(owner_id), int(sender_id), int(cooldown_hours))
     return row is not None
 
 
 async def record_auto_reply(owner_id, sender_id):
+    """Commit the cooldown only after Telegram confirms the message was sent."""
     await _db().execute("""
-        insert into public.auto_reply_logs (owner_id, sender_id, last_sent_at, reply_count)
-        values ($1, $2, now(), 1)
+        insert into public.auto_reply_logs
+            (owner_id, sender_id, last_sent_at, reply_count, reserved_at)
+        values ($1, $2, now(), 1, null)
         on conflict (owner_id, sender_id) do update
-        set last_sent_at=now(), reply_count=public.auto_reply_logs.reply_count+1
+        set last_sent_at = now(),
+            reply_count = public.auto_reply_logs.reply_count + 1,
+            reserved_at = null
+    """, int(owner_id), int(sender_id))
+
+
+async def release_auto_reply_slot(owner_id, sender_id):
+    """Release a failed send reservation and preserve previous successful cooldown."""
+    await _db().execute("""
+        delete from public.auto_reply_logs
+        where owner_id=$1 and sender_id=$2 and reply_count=0
+    """, int(owner_id), int(sender_id))
+    await _db().execute("""
+        update public.auto_reply_logs
+        set reserved_at=null
+        where owner_id=$1 and sender_id=$2 and reply_count>0
     """, int(owner_id), int(sender_id))
 
 
