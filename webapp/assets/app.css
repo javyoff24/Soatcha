@@ -308,3 +308,22 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 @media(max-width:420px){.clock-game,.game-screen{min-height:calc(100svh - 210px);min-height:max(520px,calc(100svh - 210px))}.game-screen{padding:16px 10px}.game-glass{padding:26px 19px}.game-clock-wrap{width:min(100%,calc(100vw - 48px))}.game-hud{padding-inline:4px}}
 @media(min-width:650px){.clock-game,.game-screen{min-height:650px}.game-clock-wrap{width:min(100%,490px)}}
 @media(prefers-reduced-motion:reduce){.game-float.show{animation:none;opacity:1}.game-button{transition:none}#page-game.game-hit{animation:none}#page-game.game-hit:after{display:none}}
+
+
+/* Winter minimal refresh for the Soatni to‘xtat game */
+.clock-game{border:1px solid rgba(176,207,235,.16);border-radius:10px;background:radial-gradient(ellipse at 50% 0%,rgba(91,143,190,.13),transparent 48%),linear-gradient(160deg,#101a29,#0b111c 72%);box-shadow:inset 0 1px 0 rgba(235,247,255,.05)}
+.clock-game:before,.clock-game:after{width:170px;height:170px;filter:blur(72px);opacity:.13}
+.clock-game:before{background:#8bbde5}.clock-game:after{background:#b9d9f4}
+.game-screen{min-height:560px;padding:20px 14px}
+.game-glass{width:min(100%,340px);padding:25px 21px;border:1px solid rgba(195,220,242,.16);border-radius:9px;background:rgba(216,235,250,.045);box-shadow:0 18px 46px rgba(0,0,0,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.game-icon{font-size:46px;filter:none;margin-bottom:8px}
+.game-glass h2{font-size:23px;letter-spacing:-.5px}
+.game-glass p{color:rgba(218,232,246,.68);font-size:12px}
+.game-button{min-height:47px;border:1px solid rgba(210,231,248,.2);border-radius:7px;background:linear-gradient(110deg,#527da7,#6f9ec3);box-shadow:0 6px 18px rgba(72,119,160,.19);font-size:14px}
+.game-button:active{transform:scale(.985);filter:brightness(1.06)}
+.game-stat strong{background:linear-gradient(120deg,#f7fbff,#b9d9f4);background-clip:text;-webkit-background-clip:text;color:transparent}
+.game-stat small{color:rgba(206,225,242,.55)}
+.game-hint{color:rgba(207,226,243,.62)}
+.game-final-score{background:linear-gradient(130deg,#fff,#c4e2f7 80%);background-clip:text;-webkit-background-clip:text;filter:none}
+.game-over-icon{filter:grayscale(.2)}
+@media(max-width:420px){.clock-game,.game-screen{min-height:max(500px,calc(100svh - 220px))}.game-screen{padding:16px 10px}}
