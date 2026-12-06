@@ -127,7 +127,7 @@ async def _authenticated_user(request):
             init_data = request.headers.get("X-Telegram-Init-Data", "")
             if not init_data:
                 raise web.HTTPUnauthorized(
-                    text="MCP shaxsiy amallari uchun Authorization: Bearer <Soatcha API key> yuboring. Kalitni Telegram ichidagi Soatcha Mini App bosh sahifasidagi API va MCP bo‘limi bo‘limida yarating."
+                    text="MCP shaxsiy amallari uchun Authorization: Bearer <Soatcha API key> yuboring. Kalit yaratish uchun bot bilan shaxsiy chatda /apikey buyrug‘ini yuboring; kalitlarni /apikeys orqali boshqaring."
                 )
             user = validate_init_data(init_data, request.app.get("bot_token", ""))
     if await is_user_banned(int(user["id"])):
@@ -299,7 +299,7 @@ async def mcp_post(request):
             "protocolVersion": version,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
-            "instructions": "Soatcha MCP supports profile/settings reads, clock, bio and auto-reply updates, and Wordle progress/guesses. Protected tools accept Authorization: Bearer <Soatcha API key> or verified Telegram.WebApp.initData in X-Telegram-Init-Data. Create API keys in the Mini App home page under API and MCP.",
+            "instructions": "Soatcha MCP supports profile/settings reads, clock, bio and auto-reply updates, and Wordle progress/guesses. Protected tools accept Authorization: Bearer <Soatcha API key> or verified Telegram.WebApp.initData in X-Telegram-Init-Data. Create a key by sending /apikey to the Soatcha bot in a private chat; manage keys with /apikeys.",
         }))
 
     if method == "notifications/initialized" or method == "notifications/cancelled":
