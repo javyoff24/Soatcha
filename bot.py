@@ -28,7 +28,7 @@ logging.basicConfig(
 
 class BanMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
-        user = data.get('event_from_user')
+        user = data.get('event_from_user') or getattr(event, 'from_user', None)
         if user and user.id != ADMIN_ID and await is_user_banned(user.id):
             if isinstance(event, Message):
                 await event.answer('🚫 Ushbu xizmatdan foydalanishingiz vaqtincha cheklangan.')
