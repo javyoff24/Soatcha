@@ -10,7 +10,7 @@ from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKe
 from config import ADMIN_ID
 from db import (
     list_users, set_user_banned, log_admin_action, list_admin_logs,
-    auto_reply_stats,
+    auto_reply_stats, update_telegram_profile,
 )
 
 router = Router()
@@ -31,8 +31,13 @@ def _users_keyboard(users, page, total_pages):
     for item in users:
         uid = int(item["user_id"])
         status = "🚫" if item.get("admin_banned") else ("🟢" if item.get("connected") else "⚪️")
+        name = " ".join(filter(None, [item.get("telegram_first_name"), item.get("telegram_last_name")])).strip()
+        username = ("@" + item["telegram_username"]) if item.get("telegram_username") else ""
+        label = name or username or item.get("telegram_phone") or f"ID {uid}"
+        if username and name:
+            label += f" · {username}"
         rows.append([InlineKeyboardButton(
-            text=f"{status} {uid}", callback_data=f"adm:user:{uid}:{page}"
+            text=f"{status} {label[:48]}", callback_data=f"adm:user:{uid}:{page}"
         )])
     nav = []
     if page > 0:
@@ -105,8 +110,12 @@ async def admin_user_detail(c: CallbackQuery):
     if not user:
         return await c.answer("Foydalanuvchi topilmadi", show_alert=True)
     status = "Ban qilingan" if user.get("admin_banned") else ("Akkaunt ulangan" if user.get("connected") else "Akkaunt ulanmagan")
+    display_name = " ".join(filter(None, [user.get("telegram_first_name"), user.get("telegram_last_name")])) or "Ko‘rsatilmagan"
+    username = "@" + user["telegram_username"] if user.get("telegram_username") else "Yo‘q"
+    phone = user.get("telegram_phone") or "Telegram orqali berilmagan"
     text = (
         "👤 <b>Foydalanuvchi</b>\n\n"
+        f"Ismi: <b>{display_name}</b>\nUsername: <b>{username}</b>\nTelefon: <b>{phone}</b>\n"
         f"Telegram ID: <code>{uid}</code>\n"
         f"Holati: <b>{status}</b>\n"
         f"Soat: {'🟢' if user.get('clock_enabled') else '⚪️'}\n"
