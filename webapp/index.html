@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8"><title>Soatcha</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="/webapp/assets/app.css?v=final-20261206-1"></head>
+<link rel="stylesheet" href="/webapp/assets/app.css?v=nav-wordle-icons-20261206-2"></head>
 <body><main>
 <div id="loading" class="loader">Soatcha yuklanmoqda…</div>
 <div id="app" class="hidden">
@@ -55,6 +55,7 @@
 <section class="wordle-card" id="wordle-card">
  <div class="wordle-topline"><span class="wordle-date" id="wordle-date">BUGUNGI SO‘Z</span><span class="wordle-attempts" id="wordle-attempts">6 imkoniyat</span></div>
  <div class="wordle-grid" id="wordle-grid" role="grid" aria-label="6 qatorli, 5 ustunli so‘z maydoni"></div>
+ <div class="wordle-legend" aria-label="Ranglar ma’nosi"><span class="wordle-legend-item"><i class="wordle-legend-dot correct"></i>To‘g‘ri joy</span><span class="wordle-legend-item"><i class="wordle-legend-dot present"></i>Boshqa joyda bor</span><span class="wordle-legend-item"><i class="wordle-legend-dot absent"></i>So‘zda yo‘q</span></div>
  <div class="wordle-message" id="wordle-message" role="status" aria-live="polite">So‘zni kiriting va ENTER bosing.</div>
  <div class="wordle-keyboard" id="wordle-keyboard" aria-label="Ekran klaviaturasi">
   <div class="wordle-key-row"><button data-key="q">Q</button><button data-key="w">W</button><button data-key="e">E</button><button data-key="r">R</button><button data-key="t">T</button><button data-key="y">Y</button><button data-key="u">U</button><button data-key="i">I</button><button data-key="o">O</button><button data-key="p">P</button></div>
@@ -68,12 +69,12 @@
 <section class="app-page hidden" id="page-settings"><div class="page-heading"><span class="page-kicker">SOATCHA</span><h2>Sozlamalar</h2><p>Akkaunt va maxfiylik sozlamalari.</p></div><div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Tasdiqlash kodi va 2FA paroli faqat o‘zingiz boshlagan akkaunt ulash jarayonida kiritiladi. Ularni boshqa hech kimga bermang.</div></section>
 </div></section>
 <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Asosiy bo‘limlar">
-<button class="nav-item active" type="button" data-page="home"><span class="nav-icon">⌂</span><span>Bosh sahifa</span></button>
-<button class="nav-item" type="button" data-page="studio"><span class="nav-icon">✧</span><span>Studio</span></button>
-<button class="nav-item" type="button" data-page="autoreply"><span class="nav-icon">↗</span><span>Auto Reply</span></button>
-<button class="nav-item" type="button" data-page="game"><span class="nav-icon">◷</span><span>Kun so‘zi</span></button>
-<button class="nav-item" type="button" data-page="settings"><span class="nav-icon">⚙</span><span>Sozlamalar</span></button>
+<button class="nav-item active" type="button" data-page="home" aria-label="Bosh sahifa"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span>Bosh sahifa</span></button>
+<button class="nav-item" type="button" data-page="studio" aria-label="Studio"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></svg></span><span>Studio</span></button>
+<button class="nav-item" type="button" data-page="autoreply" aria-label="Auto Reply"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-7.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span>Auto Reply</span></button>
+<button class="nav-item" type="button" data-page="game" aria-label="Kun so‘zi"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h2m4 0h2m-8 4h2"/></svg></span><span>Kun so‘zi</span></button>
+<button class="nav-item" type="button" data-page="settings" aria-label="Sozlamalar"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9L16 20.5h-2.8l-.4-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.4-1.8H16l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8Z"/></svg></span><span>Sozlamalar</span></button>
 </nav>
 <div class="footer">Soatcha · Qish mavsumi · <a href="/privacy" target="_blank" rel="noopener">Maxfiylik</a></div>
 </div></main><div id="toast" class="toast hidden"></div>
-<script src="/webapp/assets/app.js?v=final-20261206-1" defer></script><script src="/webapp/assets/profile-settings.js?v=final-20261206-1" defer></script><script src="/webapp/assets/navigation.js?v=final-20261206-1" defer></script><script src="/webapp/assets/wordle.js?v=wordle-1" defer></script></body></html>
+<script src="/webapp/assets/app.js?v=nav-wordle-icons-20261206-2" defer></script><script src="/webapp/assets/profile-settings.js?v=nav-wordle-icons-20261206-2" defer></script><script src="/webapp/assets/navigation.js?v=nav-wordle-icons-20261206-2" defer></script><script src="/webapp/assets/wordle.js?v=nav-wordle-icons-20261206-2" defer></script></body></html>
