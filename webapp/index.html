@@ -50,14 +50,34 @@
 <button class="btn" id="save">O‘zgarishlarni saqlash</button>
 <div class="notice">Auto Reply faqat shaxsiy chatlarda ishlaydi. Telegram cheklovlariga rioya qilish uchun yuborish oralig‘i va istisnolarni sozlang.</div></section>
 </section>
+<section class="app-page hidden" id="page-game">
+<div class="page-heading game-heading"><span class="page-kicker">❄ SOATCHA MINI GAME</span><h2>Soatni to‘xtat</h2><p>Vaqtni aniq tuting. Rekordingizni yangilang!</p></div>
+<div class="clock-game" id="clock-game">
+ <div class="game-screen game-intro" id="game-intro"><div class="game-glass">
+  <div class="game-icon">⏰</div><h2>Soatni to‘xtat</h2>
+  <p>Strelka yashil zonaga kelganda ekranga bosing. Oq markazga tushsangiz — mukammal zarba!</p>
+  <button class="game-button" id="game-start" type="button">Boshlash <span>→</span></button>
+ </div></div>
+ <div class="game-screen game-play hidden" id="game-play">
+  <div class="game-hud"><div class="game-stat"><small>BALL</small><strong id="game-score">0</strong><span id="game-lives">❄️ ❄️ ❄️</span></div><div class="game-stat game-record"><small>REKORD</small><strong id="game-best">0</strong></div></div>
+  <div class="game-clock-wrap"><canvas id="game-clock" aria-label="Aylanayotgan soat. Yashil zonaga tushganda bosing."></canvas><div class="game-float" id="game-float"></div></div>
+  <p class="game-hint">Strelka yashil zonada bo‘lganda bosing</p>
+ </div>
+ <div class="game-screen game-over hidden" id="game-over"><div class="game-glass">
+  <div class="game-over-icon" id="game-over-icon">⌛</div><div class="game-final-score" id="game-final-score">0</div>
+  <h2 id="game-over-title">Vaqt tugadi</h2><p id="game-over-subtitle">Yana bir bor urinib ko‘ring!</p>
+  <button class="game-button" id="game-restart" type="button">Qayta o‘ynash <span>↻</span></button>
+ </div></div>
+</div></section>
 <section class="app-page hidden" id="page-settings"><div class="page-heading"><span class="page-kicker">SOATCHA</span><h2>Sozlamalar</h2><p>Akkaunt va maxfiylik sozlamalari.</p></div><div class="section-title">Xavfsizlik</div><section class="card"><div class="item-title">Akkaunt xavfsizligi</div><div class="desc">Tasdiqlash kodi va 2FA paroli faqat o‘zingiz boshlagan akkaunt ulash jarayonida kiritiladi. Ularni boshqa hech kimga bermang.</div></section>
 </div></section>
 <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Asosiy bo‘limlar">
 <button class="nav-item active" type="button" data-page="home"><span class="nav-icon">⌂</span><span>Bosh sahifa</span></button>
 <button class="nav-item" type="button" data-page="studio"><span class="nav-icon">✧</span><span>Studio</span></button>
 <button class="nav-item" type="button" data-page="autoreply"><span class="nav-icon">↗</span><span>Auto Reply</span></button>
+<button class="nav-item" type="button" data-page="game"><span class="nav-icon">◷</span><span>O‘yin</span></button>
 <button class="nav-item" type="button" data-page="settings"><span class="nav-icon">⚙</span><span>Sozlamalar</span></button>
 </nav>
 <div class="footer">Soatcha · Qish mavsumi</div>
 </div></main><div id="toast" class="toast hidden"></div>
-<script src="/webapp/assets/app.js" defer></script><script src="/webapp/assets/profile-settings.js" defer></script><script src="/webapp/assets/navigation.js" defer></script></body></html>
+<script src="/webapp/assets/app.js" defer></script><script src="/webapp/assets/profile-settings.js" defer></script><script src="/webapp/assets/navigation.js" defer></script><script src="/webapp/assets/clock-game.js" defer></script></body></html>
