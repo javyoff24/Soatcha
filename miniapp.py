@@ -104,10 +104,12 @@ def validate_init_data(init_data: str, bot_token: str):
 async def miniapp_auth_middleware(request, handler):
     is_private_v1 = request.path.startswith("/api/v1/") and request.path not in ("/api/v1/", "/api/v1/openapi.json")
     is_key_management = request.path == "/api/v1/keys" or request.path.startswith("/api/v1/keys/")
-    if request.path.startswith("/api/miniapp") or is_private_v1:
+    is_miniapp_api = request.path.startswith("/api/miniapp")
+    if is_miniapp_api or is_private_v1:
         user = None
-        # Key creation/revocation must always originate from a verified Telegram Mini App.
-        if not is_key_management:
+        # Mini App account-linking and settings routes must never accept API keys.
+        # API keys are limited to /api/v1; key management itself requires initData.
+        if is_private_v1 and not is_key_management:
             from api_keys import request_api_key, authenticate_api_key
             raw_key = request_api_key(request)
             if raw_key:
