@@ -402,7 +402,7 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
   padding:4px 1px!important;display:flex!important;flex-direction:column!important;
   align-items:center!important;justify-content:center!important;gap:4px!important;
   overflow:hidden!important;border:1px solid transparent!important;border-radius:8px!important;
-  background:transparent!important;color:#71859a!important;font:650 clamp(8px,2.4vw,10px)/1.05 inherit!important;
+  background:transparent!important;color:#71859a!important;font-family:inherit!important;font-size:clamp(8px,2.4vw,10px)!important;font-weight:650!important;line-height:1.05!important;
   letter-spacing:-.12px!important;white-space:nowrap!important;box-shadow:none!important;cursor:pointer!important;
 }
 .bottom-nav .nav-item>span:not(.nav-icon){
