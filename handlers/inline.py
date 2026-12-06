@@ -8,7 +8,7 @@ from aiogram.types import InlineQuery, InlineQueryResultArticle, InputTextMessag
 
 from config import MINIAPP_URL
 from db import get_settings, get_wordle_progress
-from miniapp import _wordle_answer, _wordle_score
+from miniapp import _wordle_answer, _wordle_day, _wordle_score
 
 router = Router()
 log = logging.getLogger(__name__)
@@ -41,13 +41,13 @@ def _article(result_id, title, message, description):
     )
 
 
-def _wordle_grid(guesses):
+def _wordle_grid(guesses, puzzle_date):
     rows = []
     for item in guesses[:6]:
         word = str(item.get("word", "")).lower()
         if len(word) != 5:
             continue
-        marks = _wordle_score(word, _wordle_answer())
+        marks = _wordle_score(word, _wordle_answer(puzzle_date))
         rows.append("".join({"correct": "🟩", "present": "🟨", "absent": "⬛"}.get(mark, "⬛") for mark in marks))
     return "\n".join(rows)
 
@@ -77,20 +77,21 @@ async def _build_results(query: InlineQuery):
     if not term or any(word in term for word in ("profil", "profile", "men haqimda")):
         full_name = html.escape(" ".join(filter(None, [user.first_name, user.last_name])) or "Soatcha foydalanuvchisi")
         username = f"@{html.escape(user.username)}" if user.username else ""
+        username_line = f"\n{username}" if username else ""
         results.append(_article(
             "soatcha-profile",
             "👤 Profil kartam",
-            f"👤 <b>{full_name}</b>{'\\n' + username if username else ''}\n✨ <i>Soatcha foydalanuvchisi</i>",
+            f"👤 <b>{full_name}</b>{username_line}\n✨ <i>Soatcha foydalanuvchisi</i>",
             "Ismingiz va username bilan ixcham profil kartasi",
         ))
 
     if not term or any(word in term for word in ("wordle", "soz", "so‘z", "oyin", "o‘yin")):
         timezone_name = (row or {}).get("timezone") or "Asia/Tashkent"
-        today = datetime.now(_safe_timezone(timezone_name)).date()
+        today = _wordle_day()
         progress = await get_wordle_progress(user.id, today)
         guesses = progress.get("guesses") or []
         status = progress.get("status") or "playing"
-        grid = _wordle_grid(guesses)
+        grid = _wordle_grid(guesses, today)
         app_url = MINIAPP_URL if MINIAPP_URL.startswith("https://") else ""
         if status == "won":
             heading = "🎉 Bugungi Wordle — yutdim!"
