@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from db import get_settings, set_value, is_user_banned, update_telegram_profile, get_wordle_progress, save_wordle_progress
+from db import get_settings, set_value, is_user_banned, update_telegram_profile, get_wordle_progress, submit_wordle_guess
 from services.userbot import userbot
 from fonts import FONTS
 
@@ -453,16 +453,11 @@ async def miniapp_wordle_guess(request):
             raise ValueError("5 ta lotin harfidan iborat so‘z kiriting.")
         if guess not in WORDLE_ALLOWED:
             raise ValueError("Bu so‘z o‘yin lug‘atida topilmadi.")
-        progress = await get_wordle_progress(uid, puzzle_date)
-        if progress["status"] != "playing":
-            return web.json_response(_wordle_payload(progress, puzzle_date), status=409)
-        guesses = [*progress["guesses"], {"word": guess}]
         answer = _wordle_answer(puzzle_date)
-        status = "won" if guess == answer else ("lost" if len(guesses) >= 6 else "playing")
-        await save_wordle_progress(uid, puzzle_date, guesses, status)
-        payload = _wordle_payload({"guesses": guesses, "status": status}, puzzle_date)
-        if status == "lost":
-            payload["answer"] = answer
+        progress = await submit_wordle_guess(uid, puzzle_date, guess, answer)
+        payload = _wordle_payload(progress, puzzle_date)
+        if progress["status"] != "playing" and not progress["accepted"]:
+            return web.json_response(payload, status=409)
         return web.json_response(payload)
     except ValueError as exc:
         return web.json_response({"error": str(exc)}, status=400)
