@@ -327,10 +327,39 @@ async def get_wordle_progress(user_id, puzzle_date):
     return data
 
 
-async def save_wordle_progress(user_id, puzzle_date, guesses, status):
-    await _db().execute(
-        """update public.wordle_progress
-           set guesses=$1::jsonb, status=$2, updated_at=now()
-           where telegram_id=$3 and puzzle_date=$4""",
-        json.dumps(guesses, ensure_ascii=True), status, int(user_id), puzzle_date,
-    )
+async def submit_wordle_guess(user_id, puzzle_date, guess, answer):
+    """Atomically validate and save one guess, preventing double-submit races."""
+    await ensure_user(user_id)
+    async with _db().acquire() as conn:
+        async with conn.transaction():
+            await conn.execute(
+                "select pg_advisory_xact_lock($1, $2)",
+                int(user_id) % 2147483647,
+                int(puzzle_date.strftime("%Y%m%d")),
+            )
+            await conn.execute(
+                """insert into public.wordle_progress (telegram_id, puzzle_date)
+                   values ($1, $2) on conflict do nothing""",
+                int(user_id), puzzle_date,
+            )
+            row = await conn.fetchrow(
+                """select guesses, status from public.wordle_progress
+                   where telegram_id=$1 and puzzle_date=$2 for update""",
+                int(user_id), puzzle_date,
+            )
+            guesses = row["guesses"] or []
+            if isinstance(guesses, str):
+                guesses = json.loads(guesses)
+            if row["status"] != "playing":
+                return {"guesses": guesses, "status": row["status"], "accepted": False}
+            if len(guesses) >= 6:
+                return {"guesses": guesses, "status": "lost", "accepted": False}
+            guesses = [*guesses, {"word": guess}]
+            status = "won" if guess == answer else ("lost" if len(guesses) >= 6 else "playing")
+            await conn.execute(
+                """update public.wordle_progress
+                   set guesses=$1::jsonb, status=$2, updated_at=now()
+                   where telegram_id=$3 and puzzle_date=$4""",
+                json.dumps(guesses, ensure_ascii=True), status, int(user_id), puzzle_date,
+            )
+            return {"guesses": guesses, "status": status, "accepted": True}
