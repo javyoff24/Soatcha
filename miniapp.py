@@ -167,6 +167,19 @@ async def miniapp_index(request):
     return web.FileResponse(request.app["miniapp_path"])
 
 
+async def landing_page(request):
+    """Public browser landing page; Mini App APIs remain Telegram-authenticated."""
+    landing_path = Path(__file__).resolve().parent / "landing.html"
+    username = str(request.app.get("bot_username") or "").strip().lstrip("@")
+    if not username:
+        # The bot username is populated from Telegram getMe during startup.
+        raise web.HTTPServiceUnavailable(text="Telegram bot link is temporarily unavailable.")
+    page = landing_path.read_text(encoding="utf-8")
+    bot_url = f"https://t.me/{username}"
+    page = page.replace("{{BOT_URL}}", bot_url).replace("{{BOT_USERNAME}}", "@" + username)
+    return web.Response(text=page, content_type="text/html", charset="utf-8")
+
+
 async def privacy_policy(request):
     policy_path = Path(__file__).resolve().parent / "privacy.html"
     return web.FileResponse(policy_path)
