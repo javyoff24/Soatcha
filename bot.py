@@ -26,6 +26,19 @@ logging.basicConfig(
 )
 
 
+
+async def maintain_polling_lock(connection, dispatcher):
+    """Keep the PostgreSQL session lock alive and stop polling if it is lost."""
+    while True:
+        await asyncio.sleep(25)
+        try:
+            await connection.fetchval("select 1")
+        except Exception:
+            log.exception("Telegram polling lock connection was lost; stopping polling")
+            await dispatcher.stop_polling()
+            return
+
+
 class BanMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         user = data.get('event_from_user') or getattr(event, 'from_user', None)
@@ -80,6 +93,7 @@ async def main():
     await site.start()
 
     polling_lock = None
+    lock_heartbeat = None
     tasks = []
     try:
         # Render may briefly overlap old/new instances during a deploy. Hold a
@@ -87,6 +101,7 @@ async def main():
         log.info("Waiting for the single-instance Telegram polling lock")
         polling_lock = await acquire_bot_poll_lock()
         log.info("Acquired Telegram polling lock; restoring connected accounts")
+        lock_heartbeat = asyncio.create_task(maintain_polling_lock(polling_lock, dp))
         await userbot.restore_all()
         tasks = [
             asyncio.create_task(clock_loop()),
@@ -98,6 +113,9 @@ async def main():
             task.cancel()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+        if lock_heartbeat:
+            lock_heartbeat.cancel()
+            await asyncio.gather(lock_heartbeat, return_exceptions=True)
         await userbot.close()
         if polling_lock is not None:
             try:
