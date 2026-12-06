@@ -18,7 +18,7 @@ async def admin_text():
             f"🔗 Ulangan akkauntlar: <b>{connected}</b>\n"
             f"🕒 Faol soatlar: <b>{clocks}</b>\n"
             f"📝 Faol bio: <b>{bios}</b>\n\n"
-            "Har bir foydalanuvchi faqat o‘z Telegram akkaunti va sozlamalarini boshqaradi.")
+            "Admin foydalanuvchini tanlab, uning soat, shrift, bio, shablon va Auto Reply sozlamalarini boshqarishi mumkin.")
 
 @router.message(CommandStart())
 async def start(m:Message):
