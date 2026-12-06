@@ -22,6 +22,7 @@ from telethon.tl.types import UserStatusOffline, UserStatusOnline, UserStatusRec
 
 from services.autoreply import _choose_response, _inside_schedule, _matches_exception, _owner_is_online
 from miniapp import _wordle_score, _wordle_answer, validate_init_data
+import db
 
 
 class AutoReplyTests(unittest.TestCase):
@@ -105,6 +106,38 @@ class MiniAppAuthTests(unittest.TestCase):
         valid = self.make_init_data()
         with self.assertRaises(web.HTTPUnauthorized):
             validate_init_data(valid + "&auth_date=" + str(int(time.time())), self.token)
+
+
+
+class PollingLockTests(unittest.IsolatedAsyncioTestCase):
+    async def test_postgres_polling_lock_is_released(self):
+        class FakeConnection:
+            def __init__(self):
+                self.queries = []
+            async def execute(self, query, *args):
+                self.queries.append((query, args))
+
+        class FakePool:
+            def __init__(self):
+                self.connection = FakeConnection()
+                self.released = False
+            async def acquire(self):
+                return self.connection
+            async def release(self, connection):
+                self.released = connection is self.connection
+
+        previous = db._pool
+        pool = FakePool()
+        db._pool = pool
+        try:
+            connection = await db.acquire_bot_poll_lock()
+            self.assertIs(connection, pool.connection)
+            self.assertIn("pg_advisory_lock", pool.connection.queries[0][0])
+            await db.release_bot_poll_lock(connection)
+            self.assertIn("pg_advisory_unlock", pool.connection.queries[1][0])
+            self.assertTrue(pool.released)
+        finally:
+            db._pool = previous
 
 
 if __name__ == "__main__":
