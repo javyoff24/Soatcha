@@ -83,13 +83,8 @@ async def templates(c:CallbackQuery):
 @router.message(Command("adminusers"))
 async def admin_users(m:Message):
     if not is_admin(m.from_user.id): return
-    users=await list_users()
-    if not users: return await m.answer("Hozircha foydalanuvchilar yo‘q.")
-    lines=[]
-    for item in users[:40]:
-        status="🟢 ulangan" if item["connected"] else "⚪️ ulanmagan"
-        lines.append(f"• <code>{item['user_id']}</code> — {status}")
-    await m.answer("👥 <b>Foydalanuvchilar</b>\n\n"+"\n".join(lines))
+    from handlers.admin import show_users
+    await show_users(m, 0)
 
 @router.message(Command("autoreply"))
 async def auto_reply_command(m: Message):
