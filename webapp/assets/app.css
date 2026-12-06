@@ -356,7 +356,7 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
 .wordle-message.error{color:#bd5363}
 .wordle-keyboard{display:grid;gap:6px;max-width:390px;margin:0 auto}
 .wordle-key-row{display:flex;justify-content:center;gap:4px}
-.wordle-key-row button{flex:1;min-width:0;height:43px;padding:0 2px;border:1px solid rgba(167,192,217,.72);border-radius:5px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(226,238,249,.92));color:#294560;font:750 13px/1 inherit;cursor:pointer;transition:transform .12s,background .18s,color .18s}
+.wordle-key-row button{flex:1;min-width:0;height:43px;padding:0 2px;border:1px solid rgba(167,192,217,.72);border-radius:5px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(226,238,249,.92));color:#294560;font:inherit;font-size:13px;font-weight:750;line-height:1;cursor:pointer;transition:transform .12s,background .18s,color .18s}
 .wordle-key-row button:active{transform:scale(.93)}
 .wordle-key-row button.wordle-wide{flex:1.45;font-size:9px;letter-spacing:.2px}
 .wordle-key-row button.wordle-delete{font-size:20px}
@@ -366,7 +366,7 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
 .wordle-result{margin:14px auto 0;padding:13px 12px;text-align:center;border:1px solid rgba(157,192,222,.55);border-radius:7px;background:rgba(224,239,251,.56);animation:soatcha-page-in .25s ease both}
 .wordle-result-title{font-size:18px;font-weight:850;color:#315b80}
 .wordle-result p{font-size:12px;color:#71869b;margin:5px 0 11px}
-.wordle-share{min-height:39px;padding:0 15px;border:1px solid #9ebbd6;border-radius:5px;background:linear-gradient(120deg,#dcecf9,#f4f9fe);color:#315b80;font:700 12px inherit}
+.wordle-share{min-height:39px;padding:0 15px;border:1px solid #9ebbd6;border-radius:5px;background:linear-gradient(120deg,#dcecf9,#f4f9fe);color:#315b80;font:inherit;font-size:12px;font-weight:700}
 .wordle-footnote{margin:12px 0 0;text-align:center;font-size:10px;color:#899db1}
 @media(prefers-color-scheme:dark){
  .wordle-card{background:linear-gradient(155deg,rgba(30,50,70,.88),rgba(19,35,51,.9));border-color:rgba(132,165,197,.25);box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06)}
