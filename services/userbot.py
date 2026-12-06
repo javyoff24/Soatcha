@@ -99,6 +99,17 @@ class UserbotManager:
         for uid in ids:
             client = self.clients.pop(uid, None)
             if client:
+                pending = getattr(client, "_soatcha_auto_reply_pending", {})
+                tasks = [
+                    item.get("task")
+                    for item in pending.values()
+                    if item.get("task") and not item["task"].done()
+                ]
+                for task in tasks:
+                    task.cancel()
+                if tasks:
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                pending.clear()
                 try:
                     await client.disconnect()
                 except Exception:
