@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from db import get_settings, set_value, is_user_banned, update_telegram_profile, get_wordle_progress, submit_wordle_guess
+from db import get_settings, set_value, is_user_banned, update_telegram_profile, get_wordle_progress, submit_wordle_guess, auto_reply_stats
 from services.userbot import userbot
 from fonts import FONTS
 
@@ -116,11 +116,15 @@ def _safe_list(value, max_items, max_length):
     if not isinstance(value, list) or len(value) > max_items:
         raise ValueError("Ro‘yxatdagi elementlar soni noto‘g‘ri.")
     cleaned = []
+    seen = set()
     for item in value:
         item = str(item).strip().lstrip("@")
         if not item or len(item) > max_length:
             raise ValueError("Ro‘yxatdagi qiymat noto‘g‘ri.")
-        cleaned.append(item)
+        key = item.casefold()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(item)
     return cleaned
 
 
@@ -191,6 +195,15 @@ async def miniapp_settings(request):
     await update_telegram_profile(user["id"], user.get("first_name"), user.get("last_name"), user.get("username"))
     row = await get_settings(int(user["id"]))
     return web.json_response(_serialize(row, user))
+
+
+async def miniapp_auto_reply_stats(request):
+    user = request["tg_user"]
+    stats = await auto_reply_stats(int(user["id"]))
+    return web.json_response({
+        "total": int(stats.get("total") or 0),
+        "people": int(stats.get("people") or 0),
+    })
 
 
 async def miniapp_save_settings(request):
@@ -475,6 +488,7 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     app.router.add_get("/app", miniapp_index)
     app.router.add_get("/privacy", privacy_policy)
     app.router.add_get("/api/miniapp", miniapp_settings)
+    app.router.add_get("/api/miniapp/autoreply/stats", miniapp_auto_reply_stats)
     app.router.add_get("/api/miniapp/wordle", miniapp_wordle)
     app.router.add_post("/api/miniapp/wordle/guess", miniapp_wordle_guess)
     app.router.add_post("/api/miniapp/settings", miniapp_save_settings)
