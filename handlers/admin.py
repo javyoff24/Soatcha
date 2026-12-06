@@ -528,8 +528,11 @@ async def _show_admin_templates(c, uid):
     row = await get_settings(uid)
     items = json.loads(row.get("bio_templates") or "[]")
     rows = [
-        [InlineKeyboardButton(text=f"🗑 {str(item.get('template') or 'Shablon').replace('{days}', 'N')[:42]}",
-                              callback_data=f"adm:templatedel:{uid}:{index}")]
+        [
+            InlineKeyboardButton(text=f"✏️ {str(item.get('template') or 'Shablon').replace('{days}', 'N')[:28]}",
+                                 callback_data=f"adm:templateedit:{uid}:{index}"),
+            InlineKeyboardButton(text="🗑", callback_data=f"adm:templatedel:{uid}:{index}"),
+        ]
         for index, item in enumerate(items)
     ]
     if len(items) < 5:
@@ -568,6 +571,29 @@ async def admin_template_add_start(c: CallbackQuery, state: FSMContext):
     await c.message.answer(
         f"Yangi shablon uchun matn va sanani yuboring:\n<code>🎂 Tug‘ilgan kunimgacha {{days}} kun | 2027-05-10</code>\n"
         f"Foydalanuvchi ID: <code>{uid}</code>\nBekor qilish: /cancel"
+    )
+    await c.answer()
+
+
+@router.callback_query(F.data.startswith("adm:templateedit:"))
+async def admin_template_edit_start(c: CallbackQuery, state: FSMContext):
+    if not _allowed(c.from_user.id):
+        return await c.answer("Ruxsat yo‘q", show_alert=True)
+    _, _, raw_uid, raw_index = c.data.split(":")
+    uid, index = int(raw_uid), int(raw_index)
+    row = await get_settings(uid)
+    items = json.loads(row.get("bio_templates") or "[]")
+    if index < 0 or index >= len(items):
+        return await c.answer("Shablon topilmadi", show_alert=True)
+    item = items[index]
+    if item.get("type") != "fixed":
+        return await c.answer("Faqat maxsus sanali shablon tahrirlanadi; boshqasini o‘chirib qayta qo‘shing.", show_alert=True)
+    await state.set_state(AdminForm.setting_value)
+    await state.update_data(target_id=uid, setting_key="bio_template_edit", template_index=index)
+    await c.message.answer(
+        f"Shablonni tahrirlash · <code>{uid}</code>\\n"
+        f"Hozirgi: <code>{item.get('template', '')} | {item.get('date', '')}</code>\\n"
+        "Yangi qiymat: <code>Matn {days} | YYYY-MM-DD</code>\\nBekor qilish: /cancel"
     )
     await c.answer()
 
@@ -617,27 +643,34 @@ async def admin_setting_save(m: Message, state: FSMContext):
     if not raw:
         return await m.answer("Qiymat bo‘sh bo‘lmasin. Qayta yuboring yoki /cancel bosing.")
     try:
-        if key == "bio_template_add":
+        if key in ("bio_template_add", "bio_template_edit"):
             template, target = [part.strip() for part in raw.rsplit("|", 1)]
             date_value = datetime.strptime(target, "%Y-%m-%d").date()
             if "{days}" not in template or len(template) > 70:
                 raise ValueError("Shablonda {days} bo‘lishi va 70 belgidan oshmasligi kerak.")
             row = await get_settings(uid)
             items = json.loads(row.get("bio_templates") or "[]")
-            if len(items) >= 5:
-                raise ValueError("Ko‘pi bilan 5 ta shablon qo‘shish mumkin.")
             if date_value <= datetime.now(ZoneInfo(row.get("timezone") or "Asia/Tashkent")).date():
                 raise ValueError("Kelajakdagi sanani kiriting.")
-            items.append({"type": "fixed", "template": template, "date": date_value.isoformat()})
+            if key == "bio_template_add":
+                if len(items) >= 5:
+                    raise ValueError("Ko‘pi bilan 5 ta shablon qo‘shish mumkin.")
+                items.append({"type": "fixed", "template": template, "date": date_value.isoformat()})
+            else:
+                index = int(data.get("template_index", -1))
+                if index < 0 or index >= len(items) or items[index].get("type") != "fixed":
+                    raise ValueError("Tahrirlanadigan shablon topilmadi.")
+                items[index] = {"type": "fixed", "template": template, "date": date_value.isoformat()}
             await set_value("bio_templates", json.dumps(items, ensure_ascii=False), uid)
             await set_value("bio_enabled", True, uid)
             if not await refresh_bio(uid):
                 await set_value("bio_templates", row.get("bio_templates") or "[]", uid)
                 await set_value("bio_enabled", bool(row.get("bio_enabled")), uid)
                 raise ValueError("Bio Telegram’ga yangilanmadi; eski sozlamalar tiklandi.")
-            await log_admin_action(m.from_user.id, "bio_template_add", uid, template[:100])
+            action = "bio_template_add" if key == "bio_template_add" else "bio_template_edit"
+            await log_admin_action(m.from_user.id, action, uid, template[:100])
             await state.clear()
-            return await m.answer("✅ Bio shabloni qo‘shildi.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            return await m.answer("✅ Bio shabloni saqlandi.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="📋 Shablonlarni ko‘rish", callback_data=f"adm:templates:{uid}")],
                 [InlineKeyboardButton(text="🛠 Sozlamalar", callback_data=f"adm:settings:{uid}:0")],
             ]))
