@@ -466,3 +466,25 @@ body{padding-bottom:0!important}
 .stats-grid>div{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .stats-grid strong{font-size:24px;line-height:1.1;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
 .stats-grid span{font-size:11px;color:var(--muted)}
+
+
+/* Consistent icon sizing, five-tab mobile navigation, and reduced-motion-safe polish */
+.logo svg{width:23px;height:23px;display:block}
+.nav-icon{width:22px;height:22px;display:grid;place-items:center}
+.nav-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px}
+.nav-item{min-height:54px;gap:4px;padding:4px 1px;font-size:10px;letter-spacing:-.15px}
+.nav-item.active .nav-icon{transform:translateY(-1px)}
+.nav-icon{transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease}
+.wordle-grid{grid-template-rows:repeat(6,clamp(40px,12vw,48px));gap:6px}
+.wordle-row{grid-template-columns:repeat(5,clamp(40px,12vw,48px));gap:6px}
+.wordle-tile{width:clamp(40px,12vw,48px);height:clamp(40px,12vw,48px);border-radius:8px;will-change:transform}
+.wordle-key-row button{border-radius:8px;min-height:42px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wordle-key-row button:disabled{cursor:default}
+.wordle-key-row button.wordle-delete svg{display:block;width:19px;height:19px;margin:auto}
+.wordle-tile.correct,.wordle-tile.present,.wordle-tile.absent{transition:background .22s ease,border-color .22s ease}
+.card,.btn,.tab,.switch,.bio-font-option,.template-item,.custom-select-trigger{transition-duration:.22s}
+@media(max-width:360px){.nav-item{font-size:9px}.nav-icon svg{width:19px;height:19px}.bottom-nav{width:calc(100% - 12px);padding:5px}.wordle-key-row button{height:40px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){
+ .nav-icon,.wordle-tile,.wordle-key-row button,.card,.btn,.tab,.switch,.bio-font-option,.template-item,.custom-select-trigger{transition:none!important;animation:none!important}
+}
