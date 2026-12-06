@@ -496,6 +496,8 @@ def setup_miniapp_routes(app, bot_token, miniapp_path):
     from miniapp_auth import auth_start, auth_code, auth_password, auth_cancel
     from api_v1 import setup_api_v1_routes
     setup_api_v1_routes(app)
+    from mcp_server import setup_mcp_routes
+    setup_mcp_routes(app)
     app.router.add_post("/api/miniapp/auth/start", auth_start)
     app.router.add_post("/api/miniapp/auth/code", auth_code)
     app.router.add_post("/api/miniapp/auth/password", auth_password)
