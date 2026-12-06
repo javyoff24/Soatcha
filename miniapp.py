@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from db import get_settings, set_value
+from db import get_settings, set_value, is_user_banned
 from services.userbot import userbot
 from fonts import FONTS
 
@@ -105,6 +105,8 @@ async def miniapp_auth_middleware(request, handler):
         token = request.app.get("bot_token", "")
         init_data = request.headers.get("X-Telegram-Init-Data", "")
         user = validate_init_data(init_data, token)
+        if await is_user_banned(int(user["id"])):
+            raise web.HTTPForbidden(text=json.dumps({"error": "Ushbu xizmatdan foydalanishingiz cheklangan."}), content_type="application/json")
         request["tg_user"] = user
     return await handler(request)
 
