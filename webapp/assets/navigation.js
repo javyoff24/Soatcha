@@ -19,7 +19,6 @@ nav?.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('cl
 const bio=$('bio-text'),preview=$('bio-live-preview');
 function updateBioPreview(){if(preview)preview.textContent=bio?.value?.trim()||'Bio matningiz shu yerda ko‘rinadi'}
 bio?.addEventListener('input',updateBioPreview);
-const originalFetch=window.fetch;
 window.addEventListener('load',()=>{
  const settings=$('settings');
  const observer=new MutationObserver(()=>{nav?.classList.toggle('hidden',!!settings?.classList.contains('hidden'))});
