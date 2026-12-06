@@ -7,7 +7,7 @@ from aiogram import Router
 from aiogram.types import InlineQuery, InlineQueryResultArticle, InputTextMessageContent
 
 from config import MINIAPP_URL
-from db import get_settings, get_wordle_progress
+from db import get_settings, get_wordle_progress, is_user_banned
 from miniapp import _wordle_answer, _wordle_day, _wordle_score
 
 router = Router()
@@ -150,6 +150,8 @@ async def _build_results(query: InlineQuery):
 @router.inline_query()
 async def inline_query_handler(query: InlineQuery):
     try:
+        if await is_user_banned(query.from_user.id):
+            return await query.answer([], cache_time=1, is_personal=True)
         results = await _build_results(query)
         await query.answer(results, cache_time=10, is_personal=True)
     except Exception:
