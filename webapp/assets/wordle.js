@@ -7,7 +7,7 @@ const grid=$('wordle-grid'),keyboard=$('wordle-keyboard');
 if(!grid||!keyboard)return;
 tg?.ready?.();
 tg?.expand?.();
-let state={date:'',guesses:[],status:'playing',attempts:0,remaining:6,max_attempts:6};
+let state={date:'',guesses:[],status:'playing',attempts:0,remaining:6,max_attempts:6,word_length:5};
 let current='',busy=false,loaded=false;
 const marks={correct:3,present:2,absent:1};
 const validMarks=new Set(['correct','present','absent']);
@@ -23,13 +23,16 @@ function api(path,method='GET',body){
 }
 function validPayload(data){
  return !!data&&Array.isArray(data.guesses)&&['playing','won','lost'].includes(data.status)
-  &&data.guesses.length<=6&&data.guesses.every(item=>typeof item?.word==='string'&&item.word.length===5&&Array.isArray(item.marks)&&item.marks.length===5);
+  &&Number.isInteger(data.word_length)&&data.word_length>=3&&data.word_length<=9&&data.guesses.length<=6&&data.guesses.every(item=>typeof item?.word==='string'&&item.word.length===data.word_length&&Array.isArray(item.marks)&&item.marks.length===data.word_length);
 }
 function makeGrid(){
+ const size=Math.max(3,Math.min(9,Number(state.word_length)||5));
+ grid.style.setProperty('--wordle-length',String(size));
+ grid.setAttribute('aria-label','6 qatorli, '+size+' ustunli so‘z maydoni');
  grid.replaceChildren();
  for(let row=0;row<6;row++){
   const line=document.createElement('div');line.className='wordle-row';line.setAttribute('role','row');
-  for(let col=0;col<5;col++){
+  for(let col=0;col<size;col++){
    const tile=document.createElement('div');tile.className='wordle-tile';tile.setAttribute('role','gridcell');tile.dataset.row=row;tile.dataset.col=col;line.appendChild(tile);
   }
   grid.appendChild(line);
@@ -41,6 +44,7 @@ function paintKeyboard(){
   const status=validMarks.has(item.marks?.[index])?item.marks[index]:null;
   if(status&&(!keyStatus[letter]||marks[status]>marks[keyStatus[letter]]))keyStatus[letter]=status;
  }));
+ keyboard.setAttribute('aria-disabled',String(!loaded||state.status!=='playing'||busy));
  keyboard.querySelectorAll('button[data-key]').forEach(button=>{
   const status=keyStatus[button.dataset.key];
   button.classList.remove('correct','present','absent');
@@ -70,6 +74,8 @@ function render(animateRow=-1){
  }
  $('wordle-attempts').textContent=(state.remaining??Math.max(0,6-state.guesses.length))+' imkoniyat';
  $('wordle-date').textContent='BUGUN · '+(state.date||'');
+ const heading=$('page-game')?.querySelector('.wordle-heading p');
+ if(heading)heading.textContent='Bugungi '+state.word_length+' harfli so‘zni 6 urinishda toping.';
  paintKeyboard();
  const result=$('wordle-result');
  result.classList.toggle('hidden',state.status==='playing');
@@ -85,7 +91,7 @@ function message(text,error=false){
 }
 function updateCurrent(){
  const row=state.guesses.length;
- for(let col=0;col<5;col++){
+ for(let col=0;col<state.word_length;col++){
   const tile=grid.querySelector('[data-row="'+row+'"][data-col="'+col+'"]');
   if(!tile)continue;
   tile.textContent=(current[col]||'').toUpperCase();
@@ -93,7 +99,7 @@ function updateCurrent(){
  }
 }
 function addLetter(letter){
- if(!loaded||busy||state.status!=='playing'||current.length>=5)return;
+ if(!loaded||busy||state.status!=='playing'||current.length>=state.word_length)return;
  current+=letter;updateCurrent();message('So‘zni kiriting va ENTER bosing.');
 }
 function removeLetter(){
@@ -105,7 +111,7 @@ function shake(){
 }
 async function submit(){
  if(!loaded||busy||state.status!=='playing')return;
- if(current.length!==5){message('So‘z 5 ta harfdan iborat bo‘lishi kerak.',true);shake();return;}
+ if(current.length!==state.word_length){message('Bugungi so‘z '+state.word_length+' ta harfdan iborat bo‘lishi kerak.',true);shake();return;}
  busy=true;paintKeyboard();
  const guess=current;current='';
  try{
@@ -120,20 +126,24 @@ async function submit(){
  }finally{busy=false;paintKeyboard();}
 }
 function press(key){
+ if(!loaded||busy||state.status!=='playing')return;
  if(key==='enter'){submit();return;}
  if(key==='backspace'){removeLetter();return;}
  if(/^[a-z]$/.test(key))addLetter(key);
 }
 keyboard.addEventListener('click',event=>{
  const button=event.target.closest('button[data-key]');
- if(button&&!button.disabled)press(button.dataset.key);
+ if(!button||button.disabled)return;
+ event.preventDefault();
+ press(button.dataset.key);
 });
 document.addEventListener('keydown',event=>{
  if($('page-game')?.classList.contains('hidden'))return;
- if(event.ctrlKey||event.metaKey||event.altKey)return;
+ if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+ if(event.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
  if(event.key==='Enter'){event.preventDefault();press('enter');}
  else if(event.key==='Backspace'){event.preventDefault();press('backspace');}
- else if(/^[a-zA-Z]$/.test(event.key))press(event.key.toLowerCase());
+ else if(/^[a-zA-Z]$/.test(event.key)){event.preventDefault();press(event.key.toLowerCase());}
 });
 $('wordle-share')?.addEventListener('click',()=>{
  const symbols={correct:'🟩',present:'🟨',absent:'⬜'};

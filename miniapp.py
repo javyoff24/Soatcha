@@ -402,14 +402,21 @@ async def miniapp_save_settings(request):
         return web.json_response({"error": "Saqlashda server xatoligi. Keyinroq qayta urinib ko‘ring."}, status=500)
 
 
-# One shared daily answer for every player; never expose it before the final attempt.
-WORDLE_ANSWERS = """
+# Shared Uzbek dictionary. The source file contains 30k+ Cyrillic lemmas;
+# normalize it to the ASCII Latin input alphabet used by the five-cell board.
+_WORDLE_CYRILLIC = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e",
+    "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l",
+    "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s",
+    "т": "t", "у": "u", "ф": "f", "х": "x", "ц": "ts", "ч": "ch",
+    "ш": "sh", "ъ": "", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+    "ё": "yo", "қ": "q", "ғ": "g", "ў": "o", "ҳ": "h",
+}
+_WORDLE_FALLBACK = """
 salom bahor qalam kitob makon bulut sovuq issiq kecha bugun daryo yangi
 yomon yaqin oydin inson yurak safar zamon qator tinch sanoq shart shaxs
 sholi shoir sokin qayta tugma belgi shifo sifat qayiq quyon olcha limon
 banan qovun tarix sanat maysa osmon tungi uzbek gozal adash baroq qoida
-"""
-WORDLE_ALLOWED = set(WORDLE_ANSWERS.split()) | set("""
 atlas anhor arzon asbob avlod ayvon baland darak davom doira donor fayzli
 faraz fazon foyda gilam gilos hamma hayot hovli hunar jahon javob jigar
 jiyan kanal karam kasal kelin ketdi kishi kocha kulgi kumush kurak kuyov
@@ -420,6 +427,45 @@ qonun qulay ravoq ravon sabab saboq sahna sahro salat sariq savdo sekin
 sigir siyoh surat tabib talab tanga tanho temir terak tirik tizim tuman
 tuzuk ulash ustoz vatan vazir xabar xalos xamir xarid xayol xolis yadro
 yengil yigit yogin yolga zafar zarar ziyo
+"""
+
+def _load_wordle_dictionary():
+    source = Path(__file__).resolve().parent / "data" / "uzbek_words_cyrillic.txt"
+    dictionary = set()
+    try:
+        for raw in source.read_text(encoding="utf-8").splitlines():
+            word = raw.strip().lower()
+            if not word:
+                continue
+            latin = "".join(_WORDLE_CYRILLIC.get(char, "") for char in word)
+            if latin:
+                dictionary.add(latin)
+    except OSError:
+        log.exception("Uzbek Wordle dictionary file could not be loaded")
+    if len(dictionary) < 10000:
+        dictionary.update(_WORDLE_FALLBACK.split())
+    allowed = {word for word in dictionary if re.fullmatch(r"[a-z]{5}", word)}
+    allowed.update(_WORDLE_FALLBACK.split())
+    return frozenset(dictionary), frozenset(allowed)
+
+WORDLE_DICTIONARY, _WORDLE_ALL_WORDS = _load_wordle_dictionary()
+WORDLE_ALLOWED = frozenset(
+    word for word in WORDLE_DICTIONARY
+    if re.fullmatch(r"[a-z]{3,9}", word)
+)
+# The old 5-letter pool remains available for the launch-day puzzle.
+WORDLE_ANSWERS_BY_LENGTH = {
+    size: tuple(sorted(
+        (word for word in WORDLE_ALLOWED if len(word) == size),
+        key=lambda word: hashlib.sha256(("soatcha-wordle:" + word).encode()).digest(),
+    ))
+    for size in range(3, 10)
+}
+_WORDLE_LEGACY_ANSWERS = tuple("""
+salom bahor qalam kitob makon bulut sovuq issiq kecha bugun daryo yangi
+yomon yaqin oydin inson yurak safar zamon qator tinch sanoq shart shaxs
+sholi shoir sokin qayta tugma belgi shifo sifat qayiq quyon olcha limon
+banan qovun tarix sanat maysa osmon tungi uzbek gozal adash baroq qoida
 """.split())
 WORDLE_START_DATE = date(2026, 12, 6)
 
@@ -428,13 +474,29 @@ def _wordle_day():
     return datetime.now(ZoneInfo("Asia/Tashkent")).date()
 
 
+def _wordle_length(puzzle_date):
+    # Keep the launch-day answer stable; choose a deterministic 3–9 length
+    # for each later date so every player receives the same daily challenge.
+    if puzzle_date <= WORDLE_START_DATE:
+        return 5
+    digest = hashlib.sha256(("soatcha-wordle-length:" + puzzle_date.isoformat()).encode()).digest()
+    return 3 + (int.from_bytes(digest[:4], "big") % 7)
+
+
 def _wordle_answer(puzzle_date):
-    index = (puzzle_date - WORDLE_START_DATE).days % len(WORDLE_ANSWERS.split())
-    return WORDLE_ANSWERS.split()[index]
+    if puzzle_date <= WORDLE_START_DATE:
+        offset = (puzzle_date - WORDLE_START_DATE).days
+        return _WORDLE_LEGACY_ANSWERS[offset % len(_WORDLE_LEGACY_ANSWERS)]
+    size = _wordle_length(puzzle_date)
+    pool = WORDLE_ANSWERS_BY_LENGTH[size]
+    if not pool:
+        raise RuntimeError(f"Wordle dictionary has no {size}-letter words")
+    digest = hashlib.sha256(("soatcha-wordle-answer:" + puzzle_date.isoformat()).encode()).digest()
+    return pool[int.from_bytes(digest[4:8], "big") % len(pool)]
 
 
 def _wordle_score(guess, answer):
-    marks = ["absent"] * 5
+    marks = ["absent"] * len(guess)
     remaining = Counter(answer)
     for i, char in enumerate(guess):
         if char == answer[i]:
@@ -453,12 +515,15 @@ def _wordle_payload(progress, puzzle_date):
         "date": puzzle_date.isoformat(),
         "attempts": len(guesses),
         "max_attempts": 6,
+        "word_length": _wordle_length(puzzle_date),
         "guesses": [
             {"word": item["word"], "marks": _wordle_score(item["word"], _wordle_answer(puzzle_date))}
             for item in guesses
         ],
         "status": progress["status"],
         "remaining": max(0, 6 - len(guesses)),
+        "dictionary_size": len(WORDLE_DICTIONARY),
+        "guess_dictionary_size": len(WORDLE_ALLOWED),
         **({"answer": _wordle_answer(puzzle_date)} if progress["status"] == "lost" else {}),
     }
 
@@ -478,8 +543,8 @@ async def miniapp_wordle_guess(request):
         if not isinstance(body, dict):
             raise ValueError("So‘z noto‘g‘ri formatda yuborildi.")
         guess = str(body.get("guess") or "").strip().lower()
-        if not re.fullmatch(r"[a-z]{5}", guess):
-            raise ValueError("5 ta lotin harfidan iborat so‘z kiriting.")
+        if not re.fullmatch(r"[a-z]{3,9}", guess) or len(guess) != _wordle_length(puzzle_date):
+            raise ValueError(f"Bugungi so‘z { _wordle_length(puzzle_date) } ta lotin harfidan iborat bo‘lishi kerak.")
         if guess not in WORDLE_ALLOWED:
             raise ValueError("Bu so‘z o‘yin lug‘atida topilmadi.")
         answer = _wordle_answer(puzzle_date)

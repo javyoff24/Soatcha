@@ -340,9 +340,9 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
 .wordle-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 13px;max-width:360px}
 .wordle-date{font-size:9px;letter-spacing:1.4px;font-weight:850;color:#6484a5}
 .wordle-attempts{font-size:11px;color:#758ba2;font-weight:650}
-.wordle-grid{display:grid;grid-template-rows:repeat(6,48px);gap:6px;justify-content:center;margin:0 auto 12px}
-.wordle-row{display:grid;grid-template-columns:repeat(5,48px);gap:6px}
-.wordle-tile{display:grid;place-items:center;width:48px;height:48px;border:1.5px solid #c7d8e8;border-radius:5px;background:rgba(255,255,255,.56);color:#1e3852;font-size:22px;font-weight:850;text-transform:uppercase;transition:background .2s,border-color .2s,color .2s;transform-style:preserve-3d}
+.wordle-grid{display:grid;grid-template-rows:repeat(6,auto);gap:6px;justify-content:center;width:min(100%,390px);margin:0 auto 12px}
+.wordle-row{display:grid;grid-template-columns:repeat(var(--wordle-length,5),minmax(0,1fr));gap:clamp(3px,1.2vw,6px);width:100%}
+.wordle-tile{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;min-width:0;border:1.5px solid #c7d8e8;border-radius:5px;background:rgba(255,255,255,.56);color:#1e3852;font-size:clamp(15px,4.8vw,22px);font-weight:850;text-transform:uppercase;transition:background .2s,border-color .2s,color .2s;transform-style:preserve-3d}
 .wordle-tile.filled{border-color:#8eacc9;animation:wordle-pop .11s ease}
 .wordle-tile.reveal{animation:wordle-flip .42s ease both}
 .wordle-tile.correct{background:#5caa88;border-color:#5caa88;color:#fff}
@@ -379,7 +379,7 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
  .wordle-result-title{color:#d5e9fb}.wordle-result p{color:#a8bbcf}
  .wordle-share{background:linear-gradient(120deg,#294763,#1b3046);border-color:#527ba4;color:#d8eaff}
 }
-@media(max-width:370px){.wordle-card{padding:12px 7px}.wordle-grid{grid-template-rows:repeat(6,43px);gap:5px}.wordle-row{grid-template-columns:repeat(5,43px);gap:5px}.wordle-tile{width:43px;height:43px;font-size:20px}.wordle-key-row{gap:3px}.wordle-key-row button{height:40px;font-size:11px}}
+@media(max-width:370px){.wordle-card{padding:12px 7px}.wordle-grid{gap:5px}.wordle-row{gap:4px}.wordle-tile{font-size:clamp(14px,4.4vw,19px)}.wordle-key-row{gap:3px}.wordle-key-row button{height:40px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.wordle-tile,.wordle-grid.shake,.wordle-result{animation:none!important}.wordle-tile,.wordle-key-row button{transition:none!important}}
 
 
@@ -513,3 +513,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .nav-item{color:var(--muted)}
 .nav-item.active{color:var(--blue)}
 .nav-item:focus-visible,.custom-select-trigger:focus-visible,.custom-select-option:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+
+/* Wordle keyboard: stable sizing, reliable taps and narrow-screen fit */
+.wordle-keyboard{width:100%;max-width:430px;gap:7px;margin-inline:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.wordle-key-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1.15vw,6px);width:100%}
+.wordle-key-row:nth-child(2){grid-template-columns:repeat(9,minmax(0,1fr));padding-inline:4.5%}
+.wordle-key-row:nth-child(3){grid-template-columns:1.55fr repeat(7,minmax(0,1fr)) 1.55fr}
+.wordle-key-row button{width:100%;min-width:0;height:clamp(39px,11.5vw,47px);padding:0;border-radius:7px;font-size:clamp(11px,3.2vw,14px);line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.wordle-key-row button.wordle-wide{font-size:clamp(8px,2.35vw,10px);letter-spacing:0;white-space:nowrap}
+.wordle-key-row button.wordle-delete svg{width:20px;height:20px;display:block;margin:auto}
+.wordle-key-row button:disabled{cursor:default;filter:none}
+.wordle-key-row button:focus-visible{outline:2px solid #528ac4;outline-offset:2px}
+.wordle-key-row button:not(:disabled):active{transform:scale(.94)}
+@media(max-width:360px){
+ .wordle-card{padding-inline:8px}
+ .wordle-keyboard{gap:5px}
+ .wordle-key-row{gap:3px}
+ .wordle-key-row button{height:38px;border-radius:6px}
+ .wordle-key-row button.wordle-delete svg{width:18px;height:18px}
+}
+@media(prefers-color-scheme:dark){
+ .wordle-key-row button:focus-visible{outline-color:#8db9e8}
+}

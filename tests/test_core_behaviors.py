@@ -74,26 +74,37 @@ class WordleTests(unittest.TestCase):
             ["correct", "present", "absent", "absent", "correct"],
         )
 
-    def test_daily_answer_is_deterministic_and_five_letters(self):
+    def test_daily_answer_is_deterministic_and_launch_day_stays_five_letters(self):
         day = datetime(2026, 12, 6).date()
         self.assertEqual(_wordle_answer(day), _wordle_answer(day))
         self.assertEqual(len(_wordle_answer(day)), 5)
 
-    def test_every_daily_answer_is_a_valid_five_letter_word(self):
+    def test_dictionary_has_valid_words_for_every_supported_length(self):
         import miniapp
-        answers = miniapp.WORDLE_ANSWERS.split()
-        self.assertTrue(answers)
-        self.assertEqual(len(answers), len(set(answers)))
-        for answer in answers:
-            self.assertRegex(answer, r"^[a-z]{5}$")
-            self.assertIn(answer, miniapp.WORDLE_ALLOWED)
+        self.assertGreaterEqual(len(miniapp.WORDLE_DICTIONARY), 10000)
+        self.assertGreaterEqual(len(miniapp.WORDLE_ALLOWED), 10000)
+        for size in range(3, 10):
+            words = miniapp.WORDLE_ANSWERS_BY_LENGTH[size]
+            self.assertTrue(words, f"Missing {size}-letter answer pool")
+            self.assertEqual(len(words), len(set(words)))
+            for word in words:
+                self.assertRegex(word, rf"^[a-z]{{{size}}}$")
+                self.assertIn(word, miniapp.WORDLE_ALLOWED)
 
-    def test_daily_answer_cycle_never_produces_invalid_length(self):
+    def test_daily_answer_cycle_uses_deterministic_lengths_from_three_to_nine(self):
         from datetime import timedelta
         import miniapp
-        start = datetime(2026, 12, 6).date()
-        for offset in range(len(miniapp.WORDLE_ANSWERS.split()) * 2):
-            self.assertEqual(len(_wordle_answer(start + timedelta(days=offset))), 5)
+        start = datetime(2026, 12, 7).date()
+        lengths = set()
+        for offset in range(365):
+            day = start + timedelta(days=offset)
+            answer = _wordle_answer(day)
+            self.assertEqual(len(answer), miniapp._wordle_length(day))
+            self.assertIn(len(answer), range(3, 10))
+            self.assertIn(answer, miniapp.WORDLE_ANSWERS_BY_LENGTH[len(answer)])
+            self.assertEqual(answer, _wordle_answer(day))
+            lengths.add(len(answer))
+        self.assertEqual(lengths, set(range(3, 10)))
 
 
 class MiniAppAuthTests(unittest.TestCase):
