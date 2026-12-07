@@ -70,8 +70,8 @@ async def show_keys(message: Message):
             for key in keys
         ]
         await message.answer(
-            "🔑 <b>Faol API kalitlaringiz</b>\\n\\n" + "\\n".join(lines)
-            + "\\n\\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
+            "🔑 <b>Faol API kalitlaringiz</b>\n\n" + "\n".join(lines)
+            + "\n\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
             reply_markup=_keys_markup(keys),
         )
     except Exception:
@@ -100,8 +100,8 @@ async def revoke_key(callback: CallbackQuery):
                 for key in keys
             ]
             await callback.message.edit_text(
-                "🔑 <b>Faol API kalitlaringiz</b>\\n\\n" + "\\n".join(lines)
-                + "\\n\\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
+                "🔑 <b>Faol API kalitlaringiz</b>\n\n" + "\n".join(lines)
+                + "\n\nKeraksiz kalitni pastdagi tugma orqali bekor qiling.",
                 reply_markup=_keys_markup(keys),
             )
         else:
