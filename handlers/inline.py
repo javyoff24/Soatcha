@@ -250,7 +250,7 @@ async def _make_wordle_result(user_id):
     elif status == "lost":
         heading = "🧩 Bugungi Wordle — yakunlandi"
     else:
-        heading = "🧩 Bugungi Soatcha Wordle"
+        heading = f"🧩 Bugungi Soatcha Wordle · {len(_wordle_answer(today))} harf"
     body = f"<b>{heading}</b>\n"
     if grid:
         body += f"{grid}\n"
