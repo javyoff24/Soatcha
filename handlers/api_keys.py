@@ -30,8 +30,8 @@ async def create_key(message: Message):
     if not _private(message):
         return await message.reply("Xavfsizlik uchun /apikey buyrug‘ini bot bilan shaxsiy chatda yuboring.")
     uid = message.from_user.id
-    await ensure_user(uid)
     try:
+        await ensure_user(uid)
         keys = await list_api_keys(uid)
         if len(keys) >= 10:
             return await message.answer("Sizda 10 ta faol API kalit bor. Avval /apikeys orqali keraksiz kalitni bekor qiling.")
@@ -51,6 +51,7 @@ async def create_key(message: Message):
             "Keyingi boshqaruv: /apikeys",
         )
     except Exception:
+        log.exception("Could not create API key for user %s", uid)
         await message.answer("API kalit yaratilmadi. Birozdan keyin qayta urinib ko‘ring.")
 
 
