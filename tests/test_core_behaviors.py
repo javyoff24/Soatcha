@@ -103,6 +103,15 @@ class WordleTests(unittest.TestCase):
         self.assertEqual(_wordle_answer(day), _wordle_answer(day))
         self.assertEqual(len(_wordle_answer(day)), 5)
 
+    def test_fallback_words_are_included_in_the_guess_dictionary(self):
+        import miniapp
+        expected = {
+            word for word in miniapp._WORDLE_FALLBACK.split()
+            if 3 <= len(word) <= 9 and word.isascii() and word.isalpha()
+        }
+        self.assertTrue(expected)
+        self.assertTrue(expected.issubset(miniapp.WORDLE_ALLOWED))
+
     def test_dictionary_has_valid_words_for_every_supported_length(self):
         import miniapp
         self.assertGreaterEqual(len(miniapp.WORDLE_DICTIONARY), 10000)
