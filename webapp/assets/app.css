@@ -354,6 +354,8 @@ button:focus-visible{outline:2px solid #8fb9df;outline-offset:2px}
 @keyframes wordle-shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 .wordle-message{min-height:24px;margin:0 auto 9px;text-align:center;font-size:12px;font-weight:650;color:#6b829a}
 .wordle-message.error{color:#bd5363}
+.wordle-retry{margin-left:6px;padding:5px 10px;border:1px solid #8eacc9;border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:750;cursor:pointer}
+
 .wordle-keyboard{display:grid;gap:6px;max-width:390px;margin:0 auto}
 .wordle-key-row{display:flex;justify-content:center;gap:4px}
 .wordle-key-row button{flex:1;min-width:0;height:43px;padding:0 2px;border:1px solid rgba(167,192,217,.72);border-radius:5px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(226,238,249,.92));color:#294560;font:inherit;font-size:13px;font-weight:750;line-height:1;cursor:pointer;transition:transform .12s,background .18s,color .18s}
