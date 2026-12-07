@@ -89,7 +89,7 @@ main{max-width:620px}
 .custom-select{position:relative;margin-top:2px}
 .custom-select-trigger{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid #d8e3ef;border-radius:5px;background:#f8fbfe;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .custom-select-trigger:focus-visible,.custom-select-option:focus-visible{outline:2px solid #83a9d1;outline-offset:2px}
-.custom-select-chevron{color:#6483a5;font-size:20px;line-height:1}
+.custom-select-chevron{display:grid;place-items:center;width:18px;height:18px;flex:none;color:currentColor;font-size:0;line-height:1}.custom-select-chevron:before{content:'';width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .18s}.custom-select.open .custom-select-chevron:before{transform:translateY(2px) rotate(225deg)}
 .custom-select-menu{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:20;max-height:260px;overflow:auto;padding:4px;border:1px solid #d8e3ef;border-radius:5px;background:#fff;box-shadow:0 12px 28px #18345420}
 .custom-select-option{display:block;width:100%;padding:10px 11px;border:0;border-radius:3px;background:transparent;color:#233b55;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .custom-select-option:hover,.custom-select-option.selected{background:#eaf2fb;color:#204f7f}
@@ -505,3 +505,11 @@ body{padding-bottom:0!important}
 .rule-examples{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:11px;color:var(--muted)}
 .rule-examples button{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);padding:6px 9px;font:inherit;cursor:pointer}
 @media(prefers-color-scheme:dark){.autoreply-rule{background:#15191f}.rule-remove,.rule-examples button{background:#1c2027}}
+
+/* One consistent outline icon system across the entire Mini App */
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo svg{width:24px;height:24px}
+.nav-icon svg{width:22px;height:22px}
+.nav-item{color:var(--muted)}
+.nav-item.active{color:var(--blue)}
+.nav-item:focus-visible,.custom-select-trigger:focus-visible,.custom-select-option:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
