@@ -241,6 +241,9 @@ async def api_patch_settings(request):
         return _error("Request body must be a JSON object.")
     if len(body) > 32:
         return _error("Too many settings in one request.")
+    # request.json() consumes and caches the original body. The shared Mini App
+    # validator reads it again, so restore the validated object for that pass.
+    request._read_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
     return await _save_using_existing_validation(request)
 
 

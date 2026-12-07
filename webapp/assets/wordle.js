@@ -23,7 +23,13 @@ function api(path,method='GET',body){
 }
 function validPayload(data){
  return !!data&&Array.isArray(data.guesses)&&['playing','won','lost'].includes(data.status)
-  &&Number.isInteger(data.word_length)&&data.word_length>=3&&data.word_length<=9&&data.guesses.length<=6&&data.guesses.every(item=>typeof item?.word==='string'&&item.word.length===data.word_length&&Array.isArray(item.marks)&&item.marks.length===data.word_length);
+  &&Number.isInteger(data.word_length)&&data.word_length>=3&&data.word_length<=9
+  &&data.guesses.length<=6&&data.guesses.every(item=>typeof item?.word==='string'
+   &&/^[a-z]{3,9}$/.test(item.word)&&item.word.length===data.word_length
+   &&Array.isArray(item.marks)&&item.marks.length===data.word_length
+   &&item.marks.every(mark=>validMarks.has(mark)))
+  &&(data.remaining===undefined||Number.isInteger(data.remaining))
+  &&(data.attempts===undefined||data.attempts===data.guesses.length);
 }
 function makeGrid(){
  const size=Math.max(3,Math.min(9,Number(state.word_length)||5));
@@ -87,7 +93,11 @@ function render(animateRow=-1){
  }
 }
 function message(text,error=false){
- const el=$('wordle-message');el.textContent=text;el.classList.toggle('error',error);
+ const el=$('wordle-message');el.replaceChildren(document.createTextNode(text));el.classList.toggle('error',error);
+ if(error&&!loaded&&initData){
+  const retry=document.createElement('button');retry.type='button';retry.className='wordle-retry';retry.textContent='Qayta yuklash';
+  retry.addEventListener('click',()=>load());el.append(document.createTextNode(' '),retry);
+ }
 }
 function updateCurrent(){
  const row=state.guesses.length;
