@@ -60,7 +60,9 @@ async def list_api_keys(user_id):
     await _ensure_table()
     rows = await _db().fetch("""
         select id,name,key_prefix,scopes,expires_at,created_at,last_used_at
-        from public.api_keys where telegram_id=$1 and revoked_at is null
+        from public.api_keys
+        where telegram_id=$1 and revoked_at is null
+          and (expires_at is null or expires_at > now())
         order by created_at desc
     """, int(user_id))
     result = []
