@@ -199,7 +199,7 @@ async def _send_batch(client, owner_id, sender, state):
     row = await _cached_settings(owner_id)
     if not row.get("auto_reply_enabled") or not _active(row):
         return
-    if await _owner_is_online(client)
+    if await _owner_is_online(client):
         log.debug("Auto Reply skipped: owner online/unknown (owner=%s)", owner_id)
         return
     if getattr(sender, "bot", False) or getattr(sender, "is_self", False):
