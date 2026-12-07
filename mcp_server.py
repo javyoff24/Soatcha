@@ -93,8 +93,8 @@ TOOLS = [
     },
     {
         "name": "soatcha_submit_wordle_guess",
-        "description": "Submit a five-letter guess to today's Wordle. Requires a Soatcha API key (Bearer) or verified Telegram Mini App initData.",
-        "inputSchema": {"type":"object","properties":{"guess":{"type":"string","pattern":"^[a-zA-Z]{5}$"}},"required":["guess"],"additionalProperties":False},
+        "description": "Submit a guess matching today's 3–9-letter Wordle puzzle. Requires a Soatcha API key with write scope (Bearer) or verified Telegram Mini App initData.",
+        "inputSchema": {"type":"object","properties":{"guess":{"type":"string","minLength":3,"maxLength":9,"pattern":"^[a-zA-Z]{3,9}$"}},"required":["guess"],"additionalProperties":False},
     },
 ]
 
@@ -196,11 +196,9 @@ async def _call_tool(name, arguments, request):
             raise ValueError("Provide valid auto-reply fields only.")
         return await _apply_settings(user, arguments)
     if name == "soatcha_submit_wordle_guess":
-        guess = str(arguments.get("guess") or "").strip().lower()
-        from miniapp import _wordle_day, _wordle_answer, _wordle_payload, WORDLE_ALLOWED
-        if len(guess) != 5 or guess not in WORDLE_ALLOWED:
-            raise ValueError("Guess must be a valid five-letter word.")
+        from miniapp import _wordle_day, _wordle_answer, _wordle_payload, _validate_wordle_guess
         day = _wordle_day()
+        guess = _validate_wordle_guess(arguments.get("guess"), day)
         progress = await submit_wordle_guess(int(user["id"]), day, guess, _wordle_answer(day))
         return _wordle_payload(progress, day)
     if name not in {item["name"] for item in TOOLS}:
