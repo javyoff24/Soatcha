@@ -23,8 +23,8 @@ log = logging.getLogger(__name__)
 # A short quiet period groups consecutive messages from one person into a
 # single reply. The hard limit prevents a continuous stream from delaying
 # the response forever.
-QUIET_SECONDS = 5
-MAX_BATCH_SECONDS = 15
+QUIET_SECONDS = 1.5
+MAX_BATCH_SECONDS = 6
 MAX_BATCH_MESSAGES = 20
 MAX_BATCH_CHARS = 12000
 
@@ -179,12 +179,27 @@ def _decode_list(value, owner_id, field_name):
     return []
 
 
+_SETTINGS_CACHE = {}
+_SETTINGS_CACHE_TTL = 1.0
+
+
+async def _cached_settings(owner_id):
+    """Short per-process cache avoids a database round trip for every DM."""
+    now = monotonic_time.monotonic()
+    cached = _SETTINGS_CACHE.get(int(owner_id))
+    if cached and now - cached[0] < _SETTINGS_CACHE_TTL:
+        return cached[1]
+    row = await get_settings(owner_id)
+    _SETTINGS_CACHE[int(owner_id)] = (now, row)
+    return row
+
+
 async def _send_batch(client, owner_id, sender, state):
     sender_id = int(sender.id)
-    row = await get_settings(owner_id)
+    row = await _cached_settings(owner_id)
     if not row.get("auto_reply_enabled") or not _active(row):
         return
-    if await _owner_is_online(client, force=True):
+    if await _owner_is_online(client):
         log.debug("Auto Reply skipped: owner online/unknown (owner=%s)", owner_id)
         return
     if getattr(sender, "bot", False) or getattr(sender, "is_self", False):
@@ -274,7 +289,7 @@ async def attach_auto_reply(client, owner_id):
         if not event.is_private or event.out:
             return
         try:
-            row = await get_settings(owner_id)
+            row = await _cached_settings(owner_id)
             if not row.get("auto_reply_enabled") or not _active(row):
                 return
 
