@@ -509,6 +509,20 @@ def _wordle_score(guess, answer):
     return marks
 
 
+def _validate_wordle_guess(value, puzzle_date):
+    """Normalize and validate a guess against the exact daily puzzle length."""
+    if not isinstance(value, str):
+        raise ValueError("So‘zni matn ko‘rinishida yuboring.")
+    guess = value.strip().lower()
+    guess = guess.translate(str.maketrans({"’": "", "ʻ": "", "‘": "", "`": "", "'": ""}))
+    expected_length = _wordle_length(puzzle_date)
+    if not re.fullmatch(r"[a-z]{3,9}", guess) or len(guess) != expected_length:
+        raise ValueError(f"Bugungi so‘z {expected_length} ta lotin harfidan iborat bo‘lishi kerak.")
+    if guess not in WORDLE_ALLOWED:
+        raise ValueError("Bu so‘z lug‘atda topilmadi. Boshqa o‘zbekcha so‘zni kiriting.")
+    return guess
+
+
 def _wordle_payload(progress, puzzle_date):
     guesses = progress["guesses"]
     return {
@@ -542,11 +556,7 @@ async def miniapp_wordle_guess(request):
         body = await request.json()
         if not isinstance(body, dict):
             raise ValueError("So‘z noto‘g‘ri formatda yuborildi.")
-        guess = str(body.get("guess") or "").strip().lower()
-        if not re.fullmatch(r"[a-z]{3,9}", guess) or len(guess) != _wordle_length(puzzle_date):
-            raise ValueError(f"Bugungi so‘z { _wordle_length(puzzle_date) } ta lotin harfidan iborat bo‘lishi kerak.")
-        if guess not in WORDLE_ALLOWED:
-            raise ValueError("Bu so‘z o‘yin lug‘atida topilmadi.")
+        guess = _validate_wordle_guess(body.get("guess"), puzzle_date)
         answer = _wordle_answer(puzzle_date)
         progress = await submit_wordle_guess(uid, puzzle_date, guess, answer)
         payload = _wordle_payload(progress, puzzle_date)
