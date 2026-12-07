@@ -71,9 +71,10 @@ def _wordle_grid(guesses, puzzle_date):
     rows = []
     for item in (guesses or [])[:6]:
         word = str(item.get("word", "")).lower()
-        if len(word) != 5:
+        answer = _wordle_answer(puzzle_date)
+        if len(word) != len(answer):
             continue
-        marks = _wordle_score(word, _wordle_answer(puzzle_date))
+        marks = _wordle_score(word, answer)
         rows.append("".join({
             "correct": "🟩",
             "present": "🟨",
@@ -250,7 +251,7 @@ async def _make_wordle_result(user_id):
     elif status == "lost":
         heading = "🧩 Bugungi Wordle — yakunlandi"
     else:
-        heading = "🧩 Bugungi Soatcha Wordle"
+        heading = f"🧩 Bugungi Soatcha Wordle · {len(_wordle_answer(today))} harf"
     body = f"<b>{heading}</b>\n"
     if grid:
         body += f"{grid}\n"
