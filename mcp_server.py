@@ -275,20 +275,42 @@ async def _call_tool(name, arguments, request):
     raise LookupError("Unknown tool.")
 
 
+def _validate_rpc_envelope(payload):
+    if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0":
+        raise ValueError("Invalid Request")
+    method = payload.get("method")
+    if not isinstance(method, str) or not method or len(method) > 128:
+        raise ValueError("Invalid Request")
+    request_id = payload.get("id")
+    if request_id is not None and (
+        isinstance(request_id, bool) or not isinstance(request_id, (str, int, float))
+    ):
+        raise ValueError("Invalid Request")
+    if isinstance(request_id, (str, int, float)) and len(str(request_id)) > 128:
+        raise ValueError("Invalid Request")
+    params = payload.get("params", {})
+    if not isinstance(params, dict):
+        raise TypeError("Invalid params")
+    return method, request_id, params
+
+
 async def mcp_post(request):
+    # Keep the stateless endpoint bounded; tool payloads are small JSON objects.
+    if request.content_length is not None and request.content_length > 256 * 1024:
+        return web.json_response(_rpc_error(None, -32600, "Request body too large."), status=413)
     try:
         payload = await request.json()
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError, web.HTTPBadRequest):
         return web.json_response(_rpc_error(None, -32700, "Parse error"), status=400)
 
-    if not isinstance(payload, dict):
-        return web.json_response(_rpc_error(None, -32600, "Invalid Request"), status=400)
-
-    method = payload.get("method")
-    request_id = payload.get("id")
-    params = payload.get("params") or {}
-    if not isinstance(params, dict):
+    try:
+        method, request_id, params = _validate_rpc_envelope(payload)
+    except TypeError:
+        request_id = payload.get("id") if isinstance(payload, dict) else None
         return web.json_response(_rpc_error(request_id, -32602, "Invalid params"), status=400)
+    except ValueError:
+        request_id = payload.get("id") if isinstance(payload, dict) else None
+        return web.json_response(_rpc_error(request_id, -32600, "Invalid Request"), status=400)
 
     if method == "initialize":
         requested = params.get("protocolVersion", PROTOCOL_VERSION)
