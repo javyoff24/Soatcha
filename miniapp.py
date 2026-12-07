@@ -403,7 +403,7 @@ async def miniapp_save_settings(request):
 
 
 # Shared Uzbek dictionary. The source file contains 30k+ Cyrillic lemmas;
-# normalize it to the ASCII Latin input alphabet used by the five-cell board.
+# normalize it to the ASCII Latin alphabet used by the 3–9 letter game.
 _WORDLE_CYRILLIC = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e",
     "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l",
@@ -444,15 +444,14 @@ def _load_wordle_dictionary():
         log.exception("Uzbek Wordle dictionary file could not be loaded")
     if len(dictionary) < 10000:
         dictionary.update(_WORDLE_FALLBACK.split())
-    allowed = {word for word in dictionary if re.fullmatch(r"[a-z]{5}", word)}
-    allowed.update(_WORDLE_FALLBACK.split())
+    allowed = {word for word in dictionary if re.fullmatch(r"[a-z]{3,9}", word)}
+    allowed.update(
+        word for word in _WORDLE_FALLBACK.split()
+        if re.fullmatch(r"[a-z]{3,9}", word)
+    )
     return frozenset(dictionary), frozenset(allowed)
 
-WORDLE_DICTIONARY, _WORDLE_ALL_WORDS = _load_wordle_dictionary()
-WORDLE_ALLOWED = frozenset(
-    word for word in WORDLE_DICTIONARY
-    if re.fullmatch(r"[a-z]{3,9}", word)
-)
+WORDLE_DICTIONARY, WORDLE_ALLOWED = _load_wordle_dictionary()
 # The old 5-letter pool remains available for the launch-day puzzle.
 WORDLE_ANSWERS_BY_LENGTH = {
     size: tuple(sorted(
@@ -509,6 +508,20 @@ def _wordle_score(guess, answer):
     return marks
 
 
+def _validate_wordle_guess(value, puzzle_date):
+    """Normalize and validate a guess against the exact daily puzzle length."""
+    if not isinstance(value, str):
+        raise ValueError("So‘zni matn ko‘rinishida yuboring.")
+    guess = value.strip().lower()
+    guess = guess.translate(str.maketrans({"’": "", "ʻ": "", "‘": "", "`": "", "'": ""}))
+    expected_length = _wordle_length(puzzle_date)
+    if not re.fullmatch(r"[a-z]{3,9}", guess) or len(guess) != expected_length:
+        raise ValueError(f"Bugungi so‘z {expected_length} ta lotin harfidan iborat bo‘lishi kerak.")
+    if guess not in WORDLE_ALLOWED:
+        raise ValueError("Bu so‘z lug‘atda topilmadi. Boshqa o‘zbekcha so‘zni kiriting.")
+    return guess
+
+
 def _wordle_payload(progress, puzzle_date):
     guesses = progress["guesses"]
     return {
@@ -542,11 +555,7 @@ async def miniapp_wordle_guess(request):
         body = await request.json()
         if not isinstance(body, dict):
             raise ValueError("So‘z noto‘g‘ri formatda yuborildi.")
-        guess = str(body.get("guess") or "").strip().lower()
-        if not re.fullmatch(r"[a-z]{3,9}", guess) or len(guess) != _wordle_length(puzzle_date):
-            raise ValueError(f"Bugungi so‘z { _wordle_length(puzzle_date) } ta lotin harfidan iborat bo‘lishi kerak.")
-        if guess not in WORDLE_ALLOWED:
-            raise ValueError("Bu so‘z o‘yin lug‘atida topilmadi.")
+        guess = _validate_wordle_guess(body.get("guess"), puzzle_date)
         answer = _wordle_answer(puzzle_date)
         progress = await submit_wordle_guess(uid, puzzle_date, guess, answer)
         payload = _wordle_payload(progress, puzzle_date)

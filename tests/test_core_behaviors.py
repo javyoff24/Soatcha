@@ -69,6 +69,29 @@ class AutoReplyTests(unittest.TestCase):
 
 
 class WordleTests(unittest.TestCase):
+    def test_wordle_guess_validation_accepts_every_daily_length(self):
+        import miniapp
+        from datetime import timedelta
+        start = datetime(2026, 12, 7).date()
+        for size in range(3, 10):
+            day = next(
+                start + timedelta(days=offset)
+                for offset in range(365)
+                if miniapp._wordle_length(start + timedelta(days=offset)) == size
+            )
+            answer = miniapp._wordle_answer(day)
+            self.assertEqual(miniapp._validate_wordle_guess(answer.upper(), day), answer)
+            with self.assertRaises(ValueError):
+                miniapp._validate_wordle_guess(answer[:-1], day)
+
+    def test_wordle_guess_validation_normalizes_uzbek_apostrophes(self):
+        import miniapp
+        from datetime import timedelta
+        start = datetime(2026, 12, 7).date()
+        day = next(start + timedelta(days=offset) for offset in range(365)
+                   if miniapp._wordle_length(start + timedelta(days=offset)) == 5)
+        self.assertEqual(miniapp._validate_wordle_guess("o‘qish", day), "oqish")
+
     def test_duplicate_letters_are_scored_once(self):
         self.assertEqual(
             _wordle_score("allee", "apple"),
@@ -79,6 +102,15 @@ class WordleTests(unittest.TestCase):
         day = datetime(2026, 12, 6).date()
         self.assertEqual(_wordle_answer(day), _wordle_answer(day))
         self.assertEqual(len(_wordle_answer(day)), 5)
+
+    def test_fallback_words_are_included_in_the_guess_dictionary(self):
+        import miniapp
+        expected = {
+            word for word in miniapp._WORDLE_FALLBACK.split()
+            if 3 <= len(word) <= 9 and word.isascii() and word.isalpha()
+        }
+        self.assertTrue(expected)
+        self.assertTrue(expected.issubset(miniapp.WORDLE_ALLOWED))
 
     def test_dictionary_has_valid_words_for_every_supported_length(self):
         import miniapp
@@ -186,6 +218,14 @@ class ApiKeyAndMcpAuthTests(unittest.TestCase):
         with self.assertRaises(web.HTTPUnauthorized) as caught:
             asyncio.run(_authenticated_user(Request()))
         self.assertIn("Authorization: Bearer", caught.exception.text)
+
+    def test_mcp_wordle_schema_supports_three_to_nine_letters(self):
+        from mcp_server import TOOLS
+        tool = next(item for item in TOOLS if item["name"] == "soatcha_submit_wordle_guess")
+        schema = tool["inputSchema"]["properties"]["guess"]
+        self.assertEqual(schema["pattern"], "^[a-zA-Z]{3,9}$")
+        self.assertEqual(schema["minLength"], 3)
+        self.assertEqual(schema["maxLength"], 9)
 
     def test_mcp_auto_reply_modes_match_rest_validation(self):
         from mcp_server import TOOLS
