@@ -35,7 +35,7 @@ function installCustomSelects(){
   const wrap=document.createElement('div');wrap.className='custom-select';wrap.dataset.selectIndex=String(index);
   const trigger=document.createElement('button');trigger.type='button';trigger.className='custom-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
   const value=document.createElement('span');value.className='custom-select-value';
-  const chevron=document.createElement('span');chevron.className='custom-select-chevron';chevron.setAttribute('aria-hidden','true');chevron.textContent='⌄';
+  const chevron=document.createElement('span');chevron.className='custom-select-chevron';chevron.setAttribute('aria-hidden','true');chevron.textContent='';
   trigger.append(value,chevron);
   const menu=document.createElement('div');menu.className='custom-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
   const options=Array.from(select.options).map((option,i)=>{
