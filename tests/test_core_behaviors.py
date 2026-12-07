@@ -234,6 +234,30 @@ class ApiKeyAndMcpAuthTests(unittest.TestCase):
         self.assertEqual(set(modes), {"always", "manual", "schedule", "both"})
 
 
+class McpEnvelopeTests(unittest.TestCase):
+    def test_mcp_envelope_accepts_valid_request(self):
+        from mcp_server import _validate_rpc_envelope
+        self.assertEqual(
+            _validate_rpc_envelope({"jsonrpc": "2.0", "id": 7, "method": "tools/list"}),
+            ("tools/list", 7, {}),
+        )
+
+    def test_mcp_envelope_rejects_wrong_protocol_version(self):
+        from mcp_server import _validate_rpc_envelope
+        with self.assertRaises(ValueError):
+            _validate_rpc_envelope({"jsonrpc": "1.0", "id": 1, "method": "ping"})
+
+    def test_mcp_envelope_rejects_boolean_request_id(self):
+        from mcp_server import _validate_rpc_envelope
+        with self.assertRaises(ValueError):
+            _validate_rpc_envelope({"jsonrpc": "2.0", "id": True, "method": "ping"})
+
+    def test_mcp_envelope_rejects_non_object_params(self):
+        from mcp_server import _validate_rpc_envelope
+        with self.assertRaises(TypeError):
+            _validate_rpc_envelope({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": []})
+
+
 class PollingLockTests(unittest.IsolatedAsyncioTestCase):
     async def test_postgres_polling_lock_is_released(self):
         class FakeTransaction:
