@@ -403,7 +403,7 @@ async def miniapp_save_settings(request):
 
 
 # Shared Uzbek dictionary. The source file contains 30k+ Cyrillic lemmas;
-# normalize it to the ASCII Latin input alphabet used by the five-cell board.
+# normalize it to the ASCII Latin alphabet used by the 3–9 letter game.
 _WORDLE_CYRILLIC = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e",
     "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l",
@@ -444,15 +444,14 @@ def _load_wordle_dictionary():
         log.exception("Uzbek Wordle dictionary file could not be loaded")
     if len(dictionary) < 10000:
         dictionary.update(_WORDLE_FALLBACK.split())
-    allowed = {word for word in dictionary if re.fullmatch(r"[a-z]{5}", word)}
-    allowed.update(_WORDLE_FALLBACK.split())
+    allowed = {word for word in dictionary if re.fullmatch(r"[a-z]{3,9}", word)}
+    allowed.update(
+        word for word in _WORDLE_FALLBACK.split()
+        if re.fullmatch(r"[a-z]{3,9}", word)
+    )
     return frozenset(dictionary), frozenset(allowed)
 
-WORDLE_DICTIONARY, _WORDLE_ALL_WORDS = _load_wordle_dictionary()
-WORDLE_ALLOWED = frozenset(
-    word for word in WORDLE_DICTIONARY
-    if re.fullmatch(r"[a-z]{3,9}", word)
-)
+WORDLE_DICTIONARY, WORDLE_ALLOWED = _load_wordle_dictionary()
 # The old 5-letter pool remains available for the launch-day puzzle.
 WORDLE_ANSWERS_BY_LENGTH = {
     size: tuple(sorted(
