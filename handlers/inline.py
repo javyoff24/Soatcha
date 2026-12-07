@@ -71,9 +71,10 @@ def _wordle_grid(guesses, puzzle_date):
     rows = []
     for item in (guesses or [])[:6]:
         word = str(item.get("word", "")).lower()
-        if len(word) != 5:
+        answer = _wordle_answer(puzzle_date)
+        if len(word) != len(answer):
             continue
-        marks = _wordle_score(word, _wordle_answer(puzzle_date))
+        marks = _wordle_score(word, answer)
         rows.append("".join({
             "correct": "🟩",
             "present": "🟨",
