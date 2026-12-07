@@ -4,6 +4,12 @@ Telegram profilidagi ismga har daqiqada yangilanadigan soat qo‘shish va bio sa
 ## Foydalanuvchilar
 Bot hammaga ochiq: har bir Telegram foydalanuvchisi `/start` orqali kiradi, o‘z Telegram akkauntini ulaydi va faqat o‘z profil sozlamalarini boshqaradi. Telethon sessionlari foydalanuvchi ID bo‘yicha alohida saqlanadi va Fernet bilan shifrlanadi. Admin panel faqat `ADMIN_ID` egasiga ko‘rinadi.
 
+## Litsenziya va maxfiylik
+
+- [LICENSE](LICENSE) — original Soatcha kodi va hujjatlari uchun MIT litsenziyasi.
+- [Maxfiylik siyosati](PRIVACY_POLICY.md) — o‘zbekcha va inglizcha.
+- Wordle lug‘ati alohida GPL-2.0 litsenziyasida; manba va to‘liq matn `data/WORDLIST_SOURCE.md` hamda `data/WORDLIST_LICENSE.txt` fayllarida.
+
 ## Sozlash
 1. `.env.example` faylini `.env` ga nusxalang.
 2. `BOT_TOKEN`, `API_ID`, `API_HASH`, `ADMIN_ID`, `DATABASE_URL` va Render HTTPS manzilingiz bilan `MINIAPP_URL=https://YOUR-SERVICE.onrender.com/app` qiymatini kiriting.
