@@ -8,7 +8,7 @@ def main_menu(connected=False, admin=False):
         rows.append([InlineKeyboardButton(text="📱 Soatcha Mini App", web_app=WebAppInfo(url=MINIAPP_URL))])
     rows.extend([
         [InlineKeyboardButton(text=("🟢 Akkaunt ulangan" if connected else "🔐 Telegram akkauntini ulash"), callback_data="connect")],
-        [InlineKeyboardButton(text="⚙️ Sozlamalar", callback_data="settings")],
+        [InlineKeyboardButton(text="⚙︎ Sozlamalar", callback_data="settings")],
         [InlineKeyboardButton(text="ℹ️ Yordam", callback_data="help")],
     ])
     if admin:
