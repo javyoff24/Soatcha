@@ -22,6 +22,7 @@ from telethon.tl.types import UserStatusOffline, UserStatusOnline, UserStatusRec
 
 from services.autoreply import _choose_response, _inside_schedule, _matches_exception, _owner_is_online
 from miniapp import _wordle_score, _wordle_answer, validate_init_data
+from handlers.inline import _wordle_grid
 import db
 
 
@@ -90,6 +91,24 @@ class WordleTests(unittest.TestCase):
             for word in words:
                 self.assertRegex(word, rf"^[a-z]{{{size}}}$")
                 self.assertIn(word, miniapp.WORDLE_ALLOWED)
+
+    def test_inline_wordle_grid_supports_every_daily_word_length(self):
+        from datetime import timedelta
+        import miniapp
+        from handlers.inline import _wordle_grid
+
+        start = datetime(2026, 12, 7).date()
+        for size in range(3, 10):
+            puzzle_date = next(
+                start + timedelta(days=offset)
+                for offset in range(365)
+                if miniapp._wordle_length(start + timedelta(days=offset)) == size
+            )
+            answer = _wordle_answer(puzzle_date)
+            rendered = _wordle_grid([{"word": answer}], puzzle_date)
+            self.assertEqual(len(rendered.splitlines()), 1)
+            self.assertEqual(len(rendered.splitlines()[0]), size)
+            self.assertEqual(set(rendered), {"🟩"})
 
     def test_daily_answer_cycle_uses_deterministic_lengths_from_three_to_nine(self):
         from datetime import timedelta
